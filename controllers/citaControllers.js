@@ -3,22 +3,59 @@ import { randomBytes, createHash } from 'node:crypto';
 import { Op } from 'sequelize';
 import { emailNuevaSolicitudCita, emailEstadoCitaPaciente } from '../helpers/emails.js';
 
-const crearCita = async (req, res) => {
-    try {
-        const { medico_id, fecha, hora, motivo } = req.body;
-        const paciente_id = req.usuario.id;
+// Evita condiciones de carrera cuando llegan dos peticiones iguales al mismo milisegundo
+const solicitudesEnProceso = new Set();
 
+const crearCita = async (req, res) => {
+    const { medico_id, fecha, hora, motivo } = req.body;
+    const paciente_id = req.usuario?.id;
+
+    if (!medico_id || !paciente_id || !fecha || !hora || !motivo || !String(motivo).trim()) {
+        return res.redirect('/patientPanel');
+    }
+
+    const horaNormalizada = String(hora).substring(0, 5);
+    const llaveMedico = `medico_${medico_id}_${fecha}_${horaNormalizada}`;
+    const llavePaciente = `paciente_${paciente_id}_${fecha}_${horaNormalizada}`;
+
+    // Si ya hay una petición idéntica ejecutándose en este instante, ignoramos la duplicada
+    if (solicitudesEnProceso.has(llaveMedico) || solicitudesEnProceso.has(llavePaciente)) {
+        return res.redirect('/patientPanel');
+    }
+
+    solicitudesEnProceso.add(llaveMedico);
+    solicitudesEnProceso.add(llavePaciente);
+
+    try {
         const [medico, paciente] = await Promise.all([
             Usuario.findOne({ where: { id: medico_id, rol: 'medico', estado_aprobacion: 'aprobado' } }),
             Usuario.findByPk(paciente_id)
         ]);
 
-        if (!medico || !paciente || !fecha || !hora || !motivo || !String(motivo).trim()) {
+        if (!medico || !paciente) {
+            return res.redirect('/patientPanel');
+        }
+
+        // Verifica que ni el médico ni el paciente tengan ya una cita pendiente o confirmada en ese horario
+        const citaExistente = await Cita.findOne({
+            where: {
+                fecha,
+                hora,
+                estado: { [Op.in]: ['pendiente', 'confirmada'] },
+                [Op.or]: [
+                    { medico_id },
+                    { paciente_id }
+                ]
+            }
+        });
+
+        if (citaExistente) {
             return res.redirect('/patientPanel');
         }
 
         const token = randomBytes(32).toString('hex');
         const tokenHash = createHash('sha256').update(token).digest('hex');
+
         const cita = await Cita.create({
             paciente_id,
             medico_id,
@@ -34,7 +71,6 @@ const crearCita = async (req, res) => {
         try {
             await emailNuevaSolicitudCita({ medico, paciente, cita, token });
         } catch (emailError) {
-            // La solicitud se conserva aunque el servidor de correo esté temporalmente fuera de servicio.
             console.error('No se pudo enviar el correo de nueva solicitud:', emailError.message);
         }
 
@@ -42,6 +78,9 @@ const crearCita = async (req, res) => {
     } catch (error) {
         console.error('Error detallado al crear la cita:', error);
         return res.redirect('/patientPanel');
+    } finally {
+        solicitudesEnProceso.delete(llaveMedico);
+        solicitudesEnProceso.delete(llavePaciente);
     }
 };
 
@@ -59,7 +98,10 @@ const obtenerDecisionCorreo = async (req, res) => {
                 token_decision_expira: { [Op.gt]: new Date() },
                 estado: 'pendiente'
             },
-            include: [{ model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional'] }, { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email'] }]
+            include: [
+                { model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional'] },
+                { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email'] }
+            ]
         });
 
         if (!cita) {
@@ -168,7 +210,7 @@ const decidirCitaDesdePanel = async (req, res) => {
 const cancelarCita = async (req, res) => {
     const { id } = req.params;
     const usuarioId = req.usuario.id;
-    const rol = req.usuario.rol; // 'paciente' o 'medico'
+    const rol = req.usuario.rol;
 
     try {
         const cita = await Cita.findByPk(id);
@@ -177,7 +219,6 @@ const cancelarCita = async (req, res) => {
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
 
-        // Verificamos que quien cancela sea el paciente o el médico de ESA cita
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
@@ -191,7 +232,6 @@ const cancelarCita = async (req, res) => {
     }
 };
 
-// 2. Función para Reprogramar Cita
 const reprogramarCita = async (req, res) => {
     const { id } = req.params;
     const { nuevaFecha, nuevaHora } = req.body;
@@ -205,7 +245,6 @@ const reprogramarCita = async (req, res) => {
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
 
-        // Verificamos permisos
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
@@ -221,7 +260,6 @@ const reprogramarCita = async (req, res) => {
 };
 
 export {
-    // Asegúrate de exportarlas todas:
     crearCita,
     cancelarCita,
     reprogramarCita,

@@ -8,47 +8,44 @@ import medicalRouter from "./routes/medicalRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import citaRouter from "./routes/citaRoutes.js";
 import historiaClinicaRouter from "./routes/historiaClinicaRoutes.js";
+import whatsappRouter from "./routes/whatsappRoutes.js";
 
 const app = express();
 
-// Configuración de __dirname en ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// 1. Habilitar lectura de formularios estándar
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-
-// 2. Habilitar Cookie Parser
 app.use(cookieParser());
 
-// 3. CSURF Middleware con excepción para multipart/form-data
+// Excepción de CSRF para multipart/form-data y para el Webhook externo de Meta WhatsApp
 app.use((req, res, next) => {
-  if (req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) {
+  if (
+    (req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) ||
+    req.path === '/webhook/whatsapp'
+  ) {
     return next();
   }
   csurf({ cookie: true })(req, res, next);
 });
 
-// Archivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Motor de plantillas
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
-// Rutas
 app.get('/', (req, res) => {
   res.send('Hello World!');
 });
 
+app.use("/", whatsappRouter);
 app.use("/", usuariosRouter);
 app.use("/", medicalRouter);
 app.use("/", adminRouter);
 app.use("/", citaRouter);
 app.use("/", historiaClinicaRouter);
 
-// Inyectar sesionSync.js automáticamente en todas las vistas renderizadas
 app.use((req, res, next) => {
   const renderOriginal = res.render.bind(res);
 
@@ -78,4 +75,5 @@ app.use((req, res, next) => {
 
   next();
 });
+
 export default app;

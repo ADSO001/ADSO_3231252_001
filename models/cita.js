@@ -40,6 +40,15 @@ const Cita = db.define('citas', {
   token_decision_expira: {
     type: DataTypes.DATE,
     allowNull: true
+  },
+  recordatorio_enviado: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    allowNull: false
+  },
+  canal_confirmacion: {
+    type: DataTypes.STRING(50),
+    allowNull: true
   }
 });
 
