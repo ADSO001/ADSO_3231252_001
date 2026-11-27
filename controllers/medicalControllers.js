@@ -104,6 +104,7 @@ const registrarMedico = async (req, res) => {
 
         return res.render('templates/mensaje', {
             pagina: 'Registro Exitoso',
+            tipoMensaje: 'medico',
             mensaje: 'Tu solicitud ha sido enviada con éxito. Un administrador revisará tu documentación antes de activar tu cuenta.'
         });
 

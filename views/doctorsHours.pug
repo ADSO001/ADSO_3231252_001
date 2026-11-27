@@ -1,10 +1,13 @@
 doctype html
 html(lang="es")
   head
+    link(rel="stylesheet" href="/css/admin-drawer.css")
+    script(src="/js/admin-drawer.js" defer)
     meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title Horarios y Disponibilidad - SIGCMI
     link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -13,7 +16,7 @@ html(lang="es")
     div(class="flex flex-col md:flex-row min-h-screen")
       
       //- BARRA LATERAL (SIDEBAR)
-      aside(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
+      aside.sig-admin-sidebar(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
         div(class="p-[20px] flex items-center gap-[10px] border-b border-gray-200")
           div(class="w-[60px] h-[60px] max-w-[60px] max-h-[60px]")
             img(src="img/logo.png", alt="logo", class="w-full h-full object-contain")
@@ -50,7 +53,7 @@ html(lang="es")
               | Cerrar sesión
 
       //- CONTENIDO PRINCIPAL
-      main(class="flex-1 p-[30px] bg-[#fafafa]")
+      main.sig-admin-main(class="flex-1 p-[30px] bg-[#fafafa]")
         header(class="mb-[25px]")
           h2(class="text-[22px] font-bold mb-[5px] text-gray-900") Horarios y Disponibilidad
           p(class="text-[14px] text-gray-500 m-0") Visualiza y gestiona los horarios de atención de los médicos

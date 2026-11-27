@@ -1,10 +1,13 @@
 doctype html
 html(lang="es")
   head
+    link(rel="stylesheet" href="/css/admin-drawer.css")
+    script(src="/js/admin-drawer.js" defer)
     meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Panel Principal
     link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
     //- Lucide Icons (CDN)
     script(src="https://unpkg.com/lucide@latest")
     style.
@@ -12,7 +15,7 @@ html(lang="es")
 
   body(class="m-0 p-0 box-border bg-white text-gray-800")
     div(class="flex flex-col md:flex-row min-h-screen")
-      aside(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
+      aside.sig-admin-sidebar(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
         div(class="p-[20px] flex items-center gap-[10px] border-b border-gray-200")
           div(class="w-[60px] h-[60px] max-w-[60px] max-h-[60px]")
             img(src="img/logo.png", alt="logo", class="w-full h-full object-contain")
@@ -57,7 +60,7 @@ html(lang="es")
               | Cerrar sesión
 
       //- CONTENIDO PRINCIPAL
-      main(class="flex-1 p-[30px] bg-[#fafafa]")
+      main.sig-admin-main(class="flex-1 p-[30px] bg-[#fafafa]")
         
         //- ENCABEZADO
         header(class="mb-[30px]")
@@ -162,8 +165,9 @@ html(lang="es")
                     span(class="font-bold text-[16px]") #{cita.hora}
                     
                     //- Lógica de colores para el estado de la cita
-                    - var estadoClase = cita.estado === 'completada' ? 'bg-blue-600 text-white' : (cita.estado === 'cancelada' || cita.estado === 'inasistencia' ? 'bg-red-600 text-white' : (cita.estado === 'confirmada' ? 'bg-green-600 text-white' : 'bg-yellow-400 text-yellow-950'))
-                    span(class=`px-[10px] py-[4px] rounded-[20px] text-[10px] font-bold shadow-sm capitalize ${estadoClase}`) #{cita.estado}
+                    - var estadoNormalizado = (cita.estado || '').toString().trim().toLowerCase();
+                    - var estadoStyle = estadoNormalizado === 'completada' ? 'background-color:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;' : estadoNormalizado === 'confirmada' ? 'background-color:#dcfce7;color:#15803d;border:1px solid #bbf7d0;' : estadoNormalizado === 'cancelada' || estadoNormalizado === 'inasistencia' ? 'background-color:#fee2e2;color:#b91c1c;border:1px solid #fecaca;' : 'background-color:#fef3c7;color:#b45309;border:1px solid #fde68a;';
+                    span(class="px-[10px] py-[4px] rounded-full text-[10px] font-bold capitalize" style=estadoStyle) #{cita.estado}
                   
                   div(class="flex flex-col gap-[3px] flex-1")
                     span(class="font-bold text-[14px] text-gray-900") #{cita.paciente ? cita.paciente.nombre + ' ' + cita.paciente.apellido : 'Paciente desconocido'}
