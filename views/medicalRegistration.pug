@@ -64,11 +64,11 @@ html(lang="es")
           div(class="grid grid-cols-1 gap-x-[20px] gap-y-[25px] md:grid-cols-2")
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Nombre
-              input(type="text" name="nombre" value= usuario ? usuario.nombre : '' placeholder="Ingrese su nombre" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="nombre" maxlength="60" value= usuario ? usuario.nombre : '' placeholder="Ingrese su nombre" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Apellido
-              input(type="text" name="apellido" value= usuario ? usuario.apellido : '' placeholder="Ingrese su apellido" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="apellido" maxlength="60" value= usuario ? usuario.apellido : '' placeholder="Ingrese su apellido" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Tipo de documento
@@ -83,7 +83,7 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de documento
-              input(type="text" name="numero_documento" value= usuario ? usuario.numero_documento : '' placeholder="Número" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="numero_documento" maxlength="20" value= usuario ? usuario.numero_documento : '' placeholder="Número" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Género
@@ -95,24 +95,24 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Teléfono
-              input(type="text" name="telefono" value= usuario ? usuario.telefono : '' placeholder="Teléfono" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="telefono" maxlength="20" value= usuario ? usuario.telefono : '' placeholder="Teléfono" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Contraseña
-              input(type="password" name="password" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="password" name="password" maxlength="72" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
               p(class="text-[11px] text-[#999] mt-[6px] m-0") Mínimo 8 Caracteres.
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar contraseña
-              input(type="password" name="repetir_password" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="password" name="repetir_password" maxlength="72" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Dirección
-              input(type="text" name="direccion" value= usuario ? usuario.direccion : '' placeholder="Ingrese su dirección" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="direccion" maxlength="150" value= usuario ? usuario.direccion : '' placeholder="Ingrese su dirección" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Email
-              input(type="email" name="email" value= usuario ? usuario.email : '' placeholder="Correo electrónico" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="email" name="email" maxlength="254" value= usuario ? usuario.email : '' placeholder="Correo electrónico" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
           h3(class="text-[18px] mt-[40px] mb-[25px] text-[#1a1a1a] border-b border-[#f0f0f0] pb-[10px] font-bold") Información Profesional
 
@@ -134,19 +134,19 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de tarjeta profesional
-              input(type="text" name="tarjeta_profesional" value= usuario ? usuario.tarjeta_profesional : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="tarjeta_profesional" maxlength="30" value= usuario ? usuario.tarjeta_profesional : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[13px] text-[#333]") Años de experiencia
-              input(type="number" name="experiencia" value= usuario ? usuario.experiencia : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="number" name="experiencia" min="0" max="70" value= usuario ? usuario.experiencia : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Valor por consulta ($)
-              input(type="number" step="0.01" name="precio_consulta" placeholder="Ej: 50.00" value= usuario ? usuario.precio_consulta : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="number" step="0.01" name="precio_consulta" min="0" max="99999999" placeholder="Ej: 50.00" value= usuario ? usuario.precio_consulta : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Horarios de atención
-              input(type="text" name="horarios" placeholder="Ej: Lun-Vie: 8:00 AM - 2:00 PM" value= usuario ? usuario.horarios : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text" name="horarios" maxlength="100" placeholder="Ej: Lun-Vie: 8:00 AM - 2:00 PM" value= usuario ? usuario.horarios : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
           div(class="my-[20px]")
             p(class="font-bold text-[14px] mb-[6px] text-[#333]") Foto de perfil del médico
