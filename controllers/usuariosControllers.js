@@ -264,6 +264,17 @@ const confirmar = async (req, res) => {
             error: true
         });
     }
+    const DOS_HORAS_MS = 2 * 60 * 60 * 1000;
+    const tiempoTranscurrido = Date.now() - new Date(usuario.createdAt).getTime();
+
+    if (usuario.rol === "paciente" && !usuario.confirmado && tiempoTranscurrido > DOS_HORAS_MS) {
+        await usuario.destroy();
+        return res.render("confirmar", {
+            tituloPagina: "Enlace expirado",
+            mensaje: "El plazo de 2 horas para confirmar tu cuenta expiró y el registro fue eliminado. Por favor, regístrate nuevamente.",
+            error: true
+        });
+    }
 
     usuario.token = null;
     usuario.confirmado = true;
@@ -418,11 +429,23 @@ const autenticar = async (req, res) => {
         return res.render("login", { tituloPagina: "Iniciar Sesión", csrfToken: req.csrfToken(), errores: [{ msg }] });
     }
 
-    if (!usuario.confirmado) {
+if (!usuario.confirmado) {
+        const DOS_HORAS_MS = 2 * 60 * 60 * 1000;
+        const tiempoTranscurrido = Date.now() - new Date(usuario.createdAt).getTime();
+
+        if (usuario.rol === "paciente" && tiempoTranscurrido > DOS_HORAS_MS) {
+            await usuario.destroy();
+            return res.render("login", {
+                tituloPagina: "Iniciar Sesión",
+                csrfToken: req.csrfToken(),
+                errores: [{ msg: "El tiempo de 2 horas para verificar tu cuenta expiró y tu registro fue eliminado. Regístrate de nuevo." }]
+            });
+        }
+
         return res.render("login", {
             tituloPagina: "Iniciar Sesión",
             csrfToken: req.csrfToken(),
-            errores: [{ msg: "Tu cuenta aún no ha sido confirmada. Revisa tu correo." }]
+            errores: [{ msg: "Tu cuenta aún no ha sido confirmada. Revisa tu correo (tienes 2 horas desde el registro)." }]
         });
     }
 
