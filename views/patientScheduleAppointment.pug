@@ -36,6 +36,51 @@ html(lang="es")
             button(type="submit" class="bg-black text-white px-[20px] py-[10px] rounded-[8px] font-bold hover:opacity-80 transition-opacity cursor-pointer") Ver Disponibilidad
 
       if medicoSeleccionado
+        -
+          let horarioMedico = null;
+          if (medicoSeleccionado.horarios_detalle) {
+            try {
+              horarioMedico = typeof medicoSeleccionado.horarios_detalle === 'string'
+                ? JSON.parse(medicoSeleccionado.horarios_detalle)
+                : medicoSeleccionado.horarios_detalle;
+            } catch (e) {
+              horarioMedico = null;
+            }
+          }
+          if (!horarioMedico || typeof horarioMedico !== 'object') {
+            horarioMedico = {
+              0: { activo: true, inicio: '08:00', fin: '20:00' },
+              1: { activo: true, inicio: '08:00', fin: '20:00' },
+              2: { activo: true, inicio: '08:00', fin: '20:00' },
+              3: { activo: true, inicio: '08:00', fin: '20:00' },
+              4: { activo: true, inicio: '08:00', fin: '20:00' },
+              5: { activo: false, inicio: '08:00', fin: '17:00' },
+              6: { activo: false, inicio: '08:00', fin: '17:00' }
+            };
+          }
+          const todasHoras = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+          let minHora = '08:00';
+          let maxHora = '18:00';
+          const diasActivosCfg = Object.values(horarioMedico).filter(d => d && d.activo);
+          if (diasActivosCfg.length > 0) {
+            minHora = diasActivosCfg.reduce((acc, d) => (d.inicio && d.inicio < acc ? d.inicio : acc), '21:00');
+            maxHora = diasActivosCfg.reduce((acc, d) => (d.fin && d.fin > acc ? d.fin : acc), '06:00');
+          }
+          if (Array.isArray(citas)) {
+            for (const c of citas) {
+              if (c.hora) {
+                const hSlot = c.hora.substring(0, 2) + ':00';
+                if (hSlot < minHora) minHora = hSlot;
+                if (hSlot >= maxHora) {
+                  const sigH = String(Math.min(22, Number(c.hora.substring(0, 2)) + 1)).padStart(2, '0') + ':00';
+                  if (sigH > maxHora) maxHora = sigH;
+                }
+              }
+            }
+          }
+          const horasGrilla = todasHoras.filter(h => h >= minHora && h < maxHora);
+          const etiquetasCortas = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
         //- NAVEGACIÓN DE SEMANAS
         div(class="flex flex-col md:flex-row justify-between items-center mb-[15px] bg-white p-[10px_20px] rounded-[12px] border border-gray-200 shadow-sm gap-[10px]")
           a(href=`/paciente/agendar?medicoId=${medicoSeleccionado.id}&fecha=${fechaAnterior}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") &larr; Semana anterior
@@ -43,9 +88,15 @@ html(lang="es")
           a(href=`/paciente/agendar?medicoId=${medicoSeleccionado.id}&fecha=${fechaSiguiente}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") Semana siguiente &rarr;
 
         section(class="bg-white rounded-[16px] p-[20px] border border-gray-200 shadow-sm")
-          p(class="text-[13px] text-gray-500 mb-[15px]") Haz clic en cualquier recuadro 
-            span(class="font-bold text-emerald-600") Verde (Disponible)
-            |  para agendar tu cita a esa hora exacta.
+          div(class="flex flex-col md:flex-row md:items-center justify-between gap-[10px] mb-[15px] pb-[12px] border-b border-gray-100")
+            p(class="text-[13px] text-gray-500 m-0") Haz clic en cualquier recuadro 
+              span(class="font-bold text-emerald-600") Verde (Disponible)
+              |  para agendar tu cita a esa hora exacta.
+            div(class="flex flex-wrap gap-[6px]")
+              each etiqueta, idx in etiquetasCortas
+                - const cfgItem = horarioMedico[idx] || horarioMedico[String(idx)]
+                if cfgItem && cfgItem.activo
+                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold")= `${etiqueta}: ${cfgItem.inicio} - ${cfgItem.fin}`
 
           div(class="overflow-x-auto")
             div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
@@ -55,24 +106,21 @@ html(lang="es")
                   span= dia.nombre
                   span(class="text-[11px] font-normal text-gray-500")= dia.fechaISO
 
-              - const horas = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
-              
-              each hora in horas
+              each hora in horasGrilla
                 div(class="flex items-center justify-center font-bold text-gray-500 text-[12px]")= hora
                 
                 each dia, i in diasSemana
-                  if i === 5 || i === 6
+                  - const cfgDia = horarioMedico[i] || horarioMedico[String(i)]
+                  - const trabajaEnSlot = Boolean(cfgDia && cfgDia.activo && hora >= cfgDia.inicio && hora < cfgDia.fin)
+                  - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora && c.hora.startsWith(hora.substring(0, 2)))
+                  if cita
+                    div(class="min-h-[58px] p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] flex flex-col justify-center text-center font-semibold leading-tight")
+                      span Ocupado
+                  else if !trabajaEnSlot
                     div(class="min-h-[58px] p-2 rounded-lg bg-gray-100 border border-gray-200 select-none")
                   else
-                    - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora.startsWith(hora.substring(0,2)))
-                    
-                    if cita
-                      div(class="min-h-[58px] p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] flex flex-col justify-center text-center font-semibold leading-tight")
-                        span Ocupado
-                    else
-                      //- SLOT VERDE CLICKEABLE
-                      div(onclick=`abrirModalAgendar('${medicoSeleccionado.id}', '${dia.fechaISO}', '${hora}')` class="min-h-[58px] p-2 rounded-lg bg-emerald-50 border border-emerald-200 transition-colors hover:bg-emerald-200 cursor-pointer flex items-center justify-center text-[12px] font-bold text-emerald-700")
-                        | Reservar
+                    div(onclick=`abrirModalAgendar('${medicoSeleccionado.id}', '${dia.fechaISO}', '${hora}')` class="min-h-[58px] p-2 rounded-lg bg-emerald-50 border border-emerald-200 transition-colors hover:bg-emerald-200 cursor-pointer flex items-center justify-center text-[12px] font-bold text-emerald-700")
+                      | Reservar
       else
         div(class="bg-white rounded-[16px] p-[40px] text-center border border-gray-200 shadow-sm")
           i(data-lucide="calendar", class="w-[40px] h-[40px] text-gray-300 mx-auto mb-[15px]")

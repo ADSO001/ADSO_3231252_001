@@ -486,7 +486,10 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
             medicoSeleccionado = await Usuario.findByPk(medicoId);
             
             citasMedico = await Cita.findAll({
-                where: { medico_id: medicoId, estado: 'pendiente' }
+                where: {
+                    medico_id: medicoId,
+                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
+                }
             });
         }
 

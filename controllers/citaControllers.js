@@ -3,6 +3,77 @@ import { randomBytes, createHash } from 'node:crypto';
 import { Op } from 'sequelize';
 import { emailNuevaSolicitudCita, emailEstadoCitaPaciente } from '../helpers/emails.js';
 
+const HORARIO_POR_DEFECTO = {
+    0: { activo: true, inicio: '08:00', fin: '20:00' },
+    1: { activo: true, inicio: '08:00', fin: '20:00' },
+    2: { activo: true, inicio: '08:00', fin: '20:00' },
+    3: { activo: true, inicio: '08:00', fin: '20:00' },
+    4: { activo: true, inicio: '08:00', fin: '20:00' },
+    5: { activo: false, inicio: '08:00', fin: '17:00' },
+    6: { activo: false, inicio: '08:00', fin: '17:00' }
+};
+
+const obtenerHorarioMedico = (medico) => {
+    if (!medico || !medico.horarios_detalle) return HORARIO_POR_DEFECTO;
+    try {
+        const parsed = typeof medico.horarios_detalle === 'string'
+            ? JSON.parse(medico.horarios_detalle)
+            : medico.horarios_detalle;
+        return parsed && typeof parsed === 'object' ? parsed : HORARIO_POR_DEFECTO;
+    } catch {
+        return HORARIO_POR_DEFECTO;
+    }
+};
+
+const validarDisponibilidadMedico = async ({ medico, fecha, hora, excluirCitaId = null }) => {
+    if (!medico) {
+        return { valido: false, error: 'Médico no encontrado.' };
+    }
+
+    if (!fecha || !hora || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) {
+        return { valido: false, error: 'La fecha seleccionada no es válida.' };
+    }
+
+    const horaStr = String(hora).trim();
+    if (!/^\d{2}:\d{2}(:\d{2})?$/.test(horaStr)) {
+        return { valido: false, error: 'La hora seleccionada no es válida.' };
+    }
+
+    const fechaObj = new Date(`${fecha}T12:00:00`);
+    if (Number.isNaN(fechaObj.getTime())) {
+        return { valido: false, error: 'La fecha seleccionada no es válida.' };
+    }
+
+    const jsDay = fechaObj.getDay();
+    const diaIdx = jsDay === 0 ? 6 : jsDay - 1;
+    const horario = obtenerHorarioMedico(medico);
+    const cfgDia = horario[diaIdx] || horario[String(diaIdx)];
+    const horaHHMM = horaStr.slice(0, 5);
+
+    if (!cfgDia || !cfgDia.activo || horaHHMM < cfgDia.inicio || horaHHMM >= cfgDia.fin) {
+        return { valido: false, error: 'El médico no atiende en el día u horario seleccionado.' };
+    }
+
+    const prefijoHora = horaHHMM.slice(0, 2);
+    const whereChoque = {
+        medico_id: medico.id,
+        fecha,
+        hora: { [Op.like]: `${prefijoHora}:%` },
+        estado: { [Op.in]: ['pendiente', 'confirmada'] }
+    };
+
+    if (excluirCitaId) {
+        whereChoque.id = { [Op.ne]: excluirCitaId };
+    }
+
+    const citaExistente = await Cita.findOne({ where: whereChoque });
+    if (citaExistente) {
+        return { valido: false, error: 'Ese horario ya se encuentra ocupado.' };
+    }
+
+    return { valido: true };
+};
+
 const crearCita = async (req, res) => {
     try {
         const { medico_id, fecha, hora, motivo } = req.body;
@@ -15,6 +86,11 @@ const crearCita = async (req, res) => {
 
         if (!medico || !paciente || !fecha || !hora || !motivo || !String(motivo).trim()) {
             return res.redirect('/patientPanel');
+        }
+
+        const disponibilidad = await validarDisponibilidadMedico({ medico, fecha, hora });
+        if (!disponibilidad.valido) {
+            return res.redirect(`/paciente/agendar?medicoId=${medico.id}&fecha=${encodeURIComponent(fecha)}`);
         }
 
         const token = randomBytes(32).toString('hex');
@@ -209,6 +285,18 @@ const reprogramarCita = async (req, res) => {
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
+        const medico = await Usuario.findByPk(cita.medico_id);
+        const disponibilidad = await validarDisponibilidadMedico({
+            medico,
+            fecha: nuevaFecha,
+            hora: nuevaHora,
+            excluirCitaId: cita.id
+        });
+
+        if (!disponibilidad.valido) {
+            return res.status(400).json({ error: disponibilidad.error });
+        }
+
         cita.fecha = nuevaFecha;
         cita.hora = nuevaHora;
         await cita.save();
@@ -221,7 +309,6 @@ const reprogramarCita = async (req, res) => {
 };
 
 export {
-    // Asegúrate de exportarlas todas:
     crearCita,
     cancelarCita,
     reprogramarCita,

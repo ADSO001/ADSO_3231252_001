@@ -18,9 +18,6 @@ const formularioRegistroMedico = (req, res) => {
 };
 
 const registrarMedico = async (req, res) => {
-    console.log("BODY RECIBIDO:", req.body);
-    console.log("ARCHIVOS RECIBIDOS:", req.files);
-
     await check('nombre').notEmpty().withMessage('El nombre es obligatorio').run(req);
     await check('apellido').notEmpty().withMessage('El apellido es obligatorio').run(req);
     await check('tipo_documento').notEmpty().withMessage('Selecciona el tipo de documento').run(req);
@@ -75,6 +72,31 @@ const registrarMedico = async (req, res) => {
         });
     }
 
+    let horariosDetalleParsed = null;
+    if (req.body.horarios_detalle) {
+        try {
+            horariosDetalleParsed = typeof req.body.horarios_detalle === 'string'
+                ? JSON.parse(req.body.horarios_detalle)
+                : req.body.horarios_detalle;
+        } catch {
+            horariosDetalleParsed = null;
+        }
+    }
+
+    const diasActivos = horariosDetalleParsed
+        ? Object.values(horariosDetalleParsed).filter(d => d && d.activo && d.inicio && d.fin && d.fin > d.inicio)
+        : [];
+
+    if (!horariosDetalleParsed || diasActivos.length === 0) {
+        eliminarArchivosSiExisten();
+        return res.render('medicalRegistration', {
+            pagina: 'Registro de Médico - SIGCMI',
+            csrfToken: obtenerCsrfToken(req),
+            errores: [{ msg: 'Debes configurar al menos un día y rango horario válido de atención' }],
+            usuario: req.body
+        });
+    }
+
     const { 
         nombre, apellido, tipo_documento, numero_documento, 
         genero, telefono, direccion, email, password, 
@@ -99,7 +121,8 @@ const registrarMedico = async (req, res) => {
             genero, telefono, direccion, email, password, 
             rol: 'medico', estado_aprobacion: 'pendiente', confirmado: true, 
             especialidad, tarjeta_profesional, experiencia, precio_consulta, 
-            horarios, documento_verificacion: documentoVerificacion, foto: fotoPerfil
+            horarios, horarios_detalle: horariosDetalleParsed,
+            documento_verificacion: documentoVerificacion, foto: fotoPerfil
         });
 
         return res.render('templates/mensaje', {
@@ -140,8 +163,6 @@ const medicalPanel = async (req, res) => {
             order: [['fecha', 'ASC'], ['hora', 'ASC']]
         });
 
-        // El médico consulta las historias de los pacientes con quienes tiene
-        // una cita activa o ya atendida, no solamente las que él mismo creó.
         const pacientesRelacionados = [...new Set(
             citas.filter(cita => cita.estado !== 'cancelada').map(cita => cita.paciente_id)
         )];
@@ -167,7 +188,6 @@ const medicalPanel = async (req, res) => {
 
         res.render("medicalPanel", {
             tituloPagina: "Panel del Médico",
-          
             csrfToken: typeof req.csrfToken === 'function' ? req.csrfToken() : (req.body && req.body._csrf ? req.body._csrf : ''), 
             medico: req.usuario,
             citasHoy,
@@ -192,7 +212,6 @@ const medicalPanel = async (req, res) => {
         });
     }
 };
-
 
 const formatLocal = (d) => {
     const year = d.getFullYear();
@@ -222,20 +241,20 @@ const obtenerDiasSemana = (fechaReferencia) => {
     return dias;
 };
 
-
 const miAgendaSemanal = async (req, res) => {
     try {
         const medicoId = req.usuario.id; 
         const { fecha } = req.query;
         const diasSemana = obtenerDiasSemana(fecha);
 
-       
         const citasMedico = await Cita.findAll({
-            where: { medico_id: medicoId, estado: 'pendiente' },
+            where: {
+                medico_id: medicoId,
+                estado: { [Op.in]: ['pendiente', 'confirmada'] }
+            },
             include: [{ model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido'] }]
         });
 
-      
         const fechaActualObj = new Date(`${diasSemana[0].fechaISO}T12:00:00`);
         const semAnterior = new Date(fechaActualObj); 
         semAnterior.setDate(semAnterior.getDate() - 7);
@@ -255,6 +274,7 @@ const miAgendaSemanal = async (req, res) => {
         res.redirect("medicalPanel"); 
     }
 };
+
 export {
     formularioMedico,
     medicalPanel,

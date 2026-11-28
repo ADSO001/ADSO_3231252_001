@@ -95,6 +95,10 @@ const Usuario = db.define('usuarios', {
         allowNull: true
 
     },
+    horarios_detalle: {
+        type: DataTypes.JSON,
+        allowNull: true
+    },
     precio_consulta: {
         type: DataTypes.DECIMAL(10, 2), 
         allowNull: true
