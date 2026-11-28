@@ -9,38 +9,129 @@ html(lang="es")
     link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+      .doctor-header { min-height: 88px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dce2e9; }
+      .doctor-header-left { display: flex; align-items: center; min-width: 0; }
+      .doctor-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; flex-shrink: 0; }
+      .doctor-badge { border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 15px; margin-left: 20px; min-width: 0; }
+      .doctor-header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+      .header-btn-secondary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s, border-color .2s; }
+      .header-btn-secondary:hover { background: #eef2f6; border-color: #94a3b8; }
+      .header-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: none; background: #172033; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .2s, background-color .2s; }
+      .header-btn-primary:hover { background: #24304a; }
+
+      /* Contenedor principal y encabezado de sección */
+      .agenda-main { flex: 1; width: calc(100% - 48px); max-width: 1200px; margin: 0 auto; padding: 28px 0 40px; }
+      .agenda-page-header { margin-bottom: 20px; }
+      .agenda-page-header h2 { font-size: 22px; font-weight: 700; color: #111827; margin: 0 0 6px; line-height: 1.25; }
+      .agenda-page-header p { font-size: 14px; color: #64748b; margin: 0; line-height: 1.45; }
+
+      .agenda-nav-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; margin-bottom: 16px; background: #fff; border: 1px solid #dce2e9; border-radius: 12px; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+      .agenda-nav-btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 15px; border-radius: 8px; background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155; font-size: 13px; font-weight: 700; text-decoration: none; transition: background-color .2s, color .2s; }
+      .agenda-nav-btn:hover { background: #e2e8f0; color: #0f172a; }
+      .agenda-calendar-card { padding: 20px; background: #fff; border: 1px solid #dce2e9; border-radius: 14px; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+
+      /* Botón hamburguesa y cajón móvil (ocultos en escritorio) */
+      .mobile-menu-btn { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #172033; font-size: 18px; cursor: pointer; flex-shrink: 0; margin-left: 12px; transition: background-color .2s; }
+      .mobile-menu-btn:hover { background: #eef2f6; }
+
+      .mobile-menu-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60; justify-content: flex-end; }
+      .mobile-menu-overlay.is-open { display: flex; }
+      .mobile-drawer { width: min(310px, 85vw); height: 100%; background: #fff; padding: 20px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14); overflow-y: auto; box-sizing: border-box; }
+      .mobile-drawer-top { display: flex; flex-direction: column; gap: 16px; }
+      .mobile-drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+      .mobile-drawer-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 20px; line-height: 1; cursor: pointer; }
+      .mobile-drawer-doctor { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+      .mobile-drawer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 0 0 8px; }
+      .mobile-drawer-nav { display: flex; flex-direction: column; gap: 10px; }
+      .mobile-drawer-nav a,
+      .mobile-drawer-actions a { width: 100%; }
+      .mobile-drawer-nav .header-btn-secondary,
+      .mobile-drawer-actions .header-btn-primary { width: 100%; height: 42px; justify-content: center; font-size: 14px; box-sizing: border-box; }
+      .mobile-drawer-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+
+      @media (max-width: 768px) {
+        .doctor-header { padding: 10px 14px; min-height: 76px; }
+        .doctor-header-logo { width: 72px; height: 60px; padding-right: 8px; margin-right: 8px; }
+        .doctor-badge { margin-left: 4px; padding: 5px 10px; }
+        .doctor-badge p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .doctor-header-actions { display: none; }
+        .mobile-menu-btn { display: inline-flex; }
+        .agenda-main { width: calc(100% - 28px); padding: 20px 0 32px; }
+      }
+
+      @media (max-width: 639px) {
+        .agenda-page-header { margin-bottom: 16px; }
+        .agenda-page-header h2 { font-size: 20px; }
+        .agenda-page-header p { font-size: 13px; }
+        .agenda-nav-card { flex-direction: column; padding: 14px; gap: 10px; }
+        .agenda-nav-btn { width: 100%; box-sizing: border-box; }
+        .agenda-calendar-card { padding: 15px; }
+      }
 
   body(class="m-0 p-0 box-border bg-[#fafafa] text-gray-800 min-h-screen flex flex-col")
-    
-    
-    header(class="flex items-center justify-between border-b border-gray-200 px-[20px] py-[10px] bg-white shrink-0")
-      div(class="flex items-center")
-        img(src="/img/logo.png", alt="logo", class="w-[90px] h-[85px] object-contain border-r border-gray-200 pr-[10px] mr-[10px]")
-        div(class="border border-gray-300 rounded-[8px] px-[15px] py-[5px] ml-[20px]")
-          p#nombreMedico(class="text-[14px] font-bold m-0")= medico ? `Dr. ${medico.nombre}` : 'Dr. Médico'
-          p#especialidadMedico(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : 'Medicina General'
+    header.doctor-header(class="flex items-center justify-between shrink-0")
+      div.doctor-header-left
+        img.doctor-header-logo(src="/img/logo.png", alt="logo")
+        div.doctor-badge
+          p#nombreMedico(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
+          p#especialidadMedico(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
 
-      div(class="flex items-center gap-[15px] ml-auto")
-       
-        a(href="/medicalPanel" class="bg-gray-200 text-black px-[15px] h-[35px] rounded-[10px] font-bold text-[13px] no-underline hover:bg-gray-300 transition-colors flex items-center") Volver al Panel
-        a(href="/login", class="no-underline")
-          button#logout(type="button", class="bg-black text-white px-[15px] h-[35px] rounded-[10px] flex items-center gap-[8px] text-[14px] cursor-pointer hover:opacity-70 transition-opacity")
+      div.doctor-header-actions
+        a(href="/medicalPanel", class="no-underline")
+          button(type="button", class="header-btn-secondary")
+            i(class="fa-solid fa-arrow-left text-gray-500")
+            | Volver al Panel
+
+        a(href="/cerrar-sesion", class="no-underline")
+          button#logout(type="button", class="header-btn-primary")
             i(class="fa-solid fa-right-from-bracket")
             | Cerrar sesión
 
-    main(class="flex-1 p-[30px] max-w-[1200px] mx-auto w-full")
-      header(class="mb-[25px]")
-        h2(class="text-[22px] font-bold mb-[5px] text-gray-900") Mi Agenda Semanal
-        p(class="text-[14px] text-gray-500 m-0") Visualiza tus espacios ocupados y disponibles en tiempo real.
+      button#btnMobileMenu.mobile-menu-btn(type="button", aria-label="Abrir menú", aria-expanded="false", onclick="abrirMenuMovil()")
+        i(class="fa-solid fa-bars")
 
-    
-      div(class="flex flex-col md:flex-row justify-between items-center mb-[15px] bg-white p-[10px_20px] rounded-[12px] border border-gray-200 shadow-sm gap-[10px]")
-        a(href=`/medico/mi-agenda?fecha=${fechaAnterior}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") &larr; Semana anterior
-        span(class="text-[15px] font-bold text-gray-800") Semana del #{diasSemana[0].texto} al #{diasSemana[6].texto}
-        a(href=`/medico/mi-agenda?fecha=${fechaSiguiente}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") Semana siguiente &rarr;
+    //- MENÚ HAMBURGUESA (SOLO MÓVIL)
+    div#mobileMenuOverlay.mobile-menu-overlay(onclick="if (event.target === this) cerrarMenuMovil()")
+      aside.mobile-drawer(aria-label="Menú de navegación")
+        div.mobile-drawer-top
+          div.mobile-drawer-header
+            span(class="text-[16px] font-bold text-gray-900") Menú
+            button.mobile-drawer-close(type="button", aria-label="Cerrar menú", onclick="cerrarMenuMovil()") &times;
 
-      section(class="bg-white rounded-[16px] p-[20px] border border-gray-200 shadow-sm")
-        
+          div.mobile-drawer-doctor
+            p(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
+            p(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
+
+          div
+            p.mobile-drawer-label Navegación
+            nav.mobile-drawer-nav
+              a(href="/medicalPanel", class="no-underline")
+                button(type="button", class="header-btn-secondary")
+                  i(class="fa-solid fa-arrow-left text-gray-500")
+                  | Volver al Panel
+
+              a(href="/help", class="no-underline")
+                button(type="button", class="header-btn-secondary")
+                  i(class="fa-solid fa-circle-question text-gray-500")
+                  | Ayuda
+
+        div.mobile-drawer-actions
+          a(href="/cerrar-sesion", class="no-underline")
+            button(type="button", class="header-btn-primary")
+              i(class="fa-solid fa-right-from-bracket")
+              | Cerrar sesión
+
+    main.agenda-main
+      header.agenda-page-header
+        h2 Mi Agenda Semanal
+        p Visualiza tus espacios ocupados y disponibles en tiempo real.
+
+      div.agenda-nav-card
+        a.agenda-nav-btn(href=`/medico/mi-agenda?fecha=${fechaAnterior}`) &larr; Semana anterior
+        span(class="text-[15px] font-bold text-gray-800 text-center") Semana del #{diasSemana[0].texto} al #{diasSemana[6].texto}
+        a.agenda-nav-btn(href=`/medico/mi-agenda?fecha=${fechaSiguiente}`) Semana siguiente &rarr;
+
+      section.agenda-calendar-card
         div(class="flex flex-col md:flex-row md:items-center justify-between gap-[15px] mb-[20px] pb-[15px] border-b border-gray-100")
           div(class="flex flex-wrap items-center gap-[20px] text-[13px] font-medium text-gray-600")
             div(class="flex items-center gap-[8px]")
@@ -56,7 +147,6 @@ html(lang="es")
         //- GRILLA DEL CALENDARIO DINÁMICA
         div(class="overflow-x-auto")
           div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
-            
             div(class="bg-transparent")
             each dia in diasSemana
               div(class="p-2 text-center font-bold text-gray-700 bg-gray-100 rounded-lg text-[13px] flex flex-col")
@@ -64,20 +154,50 @@ html(lang="es")
                 span(class="text-[11px] font-normal text-gray-500")= dia.fechaISO
 
             - const horas = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00']
-            
+
             each hora in horas
               div(class="flex items-center justify-center font-bold text-gray-500 text-[12px]")= hora
-              
+
               each dia, i in diasSemana
                 if i === 5 || i === 6
                   div(class="min-h-[58px] p-2 rounded-lg bg-gray-100 border border-gray-200 select-none")
                 else
-     
                   - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora.startsWith(hora.substring(0,2)))
-                  
+
                   if cita
                     div(class="min-h-[58px] p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] flex flex-col justify-center text-center font-semibold leading-tight")
                       span= `${cita.paciente.nombre} ${cita.paciente.apellido}`
                       span(class="text-[10px] text-amber-700 font-normal mt-1") Ocupado
                   else
                     div(class="min-h-[58px] p-2 rounded-lg bg-emerald-50 border border-emerald-200 transition-colors cursor-default")
+
+    script.
+      function abrirMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.add('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function cerrarMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.remove('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          cerrarMenuMovil();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+          cerrarMenuMovil();
+        }
+      });
