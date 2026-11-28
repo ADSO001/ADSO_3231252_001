@@ -182,6 +182,12 @@ html(lang="es")
         a.header-btn-secondary(href="/mi-perfil")
           i(class="fa-solid fa-user-pen")
           | Mi perfil
+
+        a(href="/help", class="no-underline")
+          button(type="button", class="header-btn-secondary")
+            i(class="fa-solid fa-circle-question text-gray-500")
+            | Ayuda
+
         a(href="/medico/mi-agenda", class="no-underline")
           button(type="button", class="header-btn-secondary")
             i(class="fa-solid fa-calendar-days text-gray-500")
@@ -191,7 +197,6 @@ html(lang="es")
           button#logout(type="button", class="header-btn-primary")
             i(class="fa-solid fa-right-from-bracket")
             | Cerrar sesión
-
       button#btnMobileMenu.mobile-menu-btn(type="button", aria-label="Abrir menú", aria-expanded="false", onclick="abrirMenuMovil()")
         i(class="fa-solid fa-bars")
 

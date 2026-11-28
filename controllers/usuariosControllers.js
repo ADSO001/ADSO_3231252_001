@@ -567,6 +567,13 @@ const verificarSesion = async (req, res) => {
         return res.status(401).json({activa:false});
     }
 };
+const verAyuda = async (req, res) => {
+    const usuarioActivo = await obtenerUsuarioActivo(req);
+    return res.render("help", {
+        tituloPagina: "Centro de Ayuda",
+        usuario: usuarioActivo
+    });
+};
 
 export { 
     formularioLogin,
@@ -582,5 +589,6 @@ export {
     confirmar,
     vistaPrincipal,
     verAgendaMedicoParaPaciente,
-    verificarSesion
+    verificarSesion,
+    verAyuda
 };
