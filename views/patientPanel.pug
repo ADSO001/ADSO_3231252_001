@@ -82,11 +82,10 @@ html(lang="es")
             .patient-appointment-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
             .patient-appointment-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
             .patient-appointment-actions { display: flex; flex: 0 0 225px; gap: 10px; }
-            .patient-appointment-actions button { min-height: 40px; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+            .patient-appointment-actions button,
+            .patient-appointment-actions a { min-height: 40px; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
             .patient-history-card { min-width: 0; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.035); overflow-wrap: anywhere; }
             .patient-history-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-            .patient-modal-panel { width: 100%; max-width: 440px; padding: 28px; border: 1px solid #dce2e9; border-radius: 14px; background: #fff; box-shadow: 0 18px 45px rgba(15,23,42,.2); }
-            .patient-modal-panel input { min-height: 44px; border: 1px solid #cbd5e1; border-radius: 8px; }
             .status-badge { display: inline-flex; align-items: center; padding: 4px 12px; margin-left: 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: capitalize; letter-spacing: 0.01em; }
             .status-completada { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
             .status-confirmada { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
@@ -114,7 +113,6 @@ html(lang="es")
                 .patient-appointment-actions { flex-direction: column; width: 100%; }
                 .patient-history-actions { width: 100%; }
                 .patient-history-actions a { flex: 1; text-align: center; }
-                .patient-modal-panel { padding: 22px 18px; }
             }
 
     body.patient-body(class="m-0 p-0 text-gray-800")
@@ -176,7 +174,7 @@ html(lang="es")
                             | Cerrar sesión
 
         main.patient-main
-            //- Token CSRF oculto global para los scripts de fetch (cancelar/reprogramar)
+            //- Token CSRF oculto global para los scripts de fetch (cancelar)
             input(type="hidden" id="csrfToken" value=csrfToken)
 
             section.patient-metrics-grid
@@ -305,7 +303,7 @@ html(lang="es")
                                 
                                 if cita.estado !== 'cancelada' && cita.estado !== 'completada'
                                     div.patient-appointment-actions
-                                        button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-blue-100 text-blue-700 cursor-pointer hover:bg-blue-200 transition-colors border-none") Reprogramar
+                                        a(href=`/paciente/agendar?medicoId=${cita.medico_id}&reprogramarId=${cita.id}` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-blue-100 text-blue-700 cursor-pointer hover:bg-blue-200 transition-colors no-underline flex items-center justify-center") Reprogramar
                                         button(type="button" onclick=`cancelarCita('${cita.id}')` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-red-100 text-red-700 cursor-pointer hover:bg-red-200 transition-colors border-none") Cancelar
                     else
                         div#mensajeVacioCitas(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
@@ -335,28 +333,6 @@ html(lang="es")
                         div#mensajeVacioHistorial(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px] bg-white")
                             i(class="fa fa-file-medical text-[36px] text-gray-300 mb-[10px]")
                             p(class="text-gray-500 text-[14px] m-0") No hay registros en el historial médico por el momento.
-
-            //- MODAL REPROGRAMAR CITA
-            div#modalReprogramar(class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-[20px]")
-                div.patient-modal-panel
-                    h3(class="text-[22px] font-bold text-black mb-[20px] flex items-center gap-[10px]")
-                        i(class="fa fa-calendar-days text-black")
-                        | Reprogramar Cita
-
-                    form#formReprogramar(onsubmit="guardarReprogramacion(event)" class="flex flex-col gap-[15px]")
-                        input#citaIdReprogramar(type="hidden")
-
-                        div
-                            label(class="block text-[13px] font-bold mb-[6px] text-gray-700") Nueva Fecha
-                            input#nuevaFecha(type="date" required class="w-full p-[12px] border-none rounded-[8px] bg-white text-[14px] outline-none text-gray-700")
-
-                        div
-                            label(class="block text-[13px] font-bold mb-[6px] text-gray-700") Nueva Hora
-                            input#nuevaHora(type="time" required class="w-full p-[12px] border-none rounded-[8px] bg-white text-[14px] outline-none text-gray-700")
-
-                        div(class="flex justify-between items-center mt-[20px]")
-                            button(type="button" onclick="cerrarModalReprogramar()" class="bg-[#f0f0f0] text-black px-[20px] py-[12px] rounded-[6px] font-bold text-[14px] cursor-pointer hover:bg-gray-300 transition-colors border-none") Cancelar
-                            button(type="submit" class="bg-black text-white px-[25px] py-[12px] rounded-[6px] font-bold text-[14px] cursor-pointer hover:bg-gray-800 transition-colors border-none") Reprogramar
 
         script.
             function abrirMenuMovil() {
@@ -430,17 +406,7 @@ html(lang="es")
                 }
             }
 
-            // MODAL REPROGRAMAR CITA
-            function abrirModalReprogramar(citaId) {
-                document.getElementById('citaIdReprogramar').value = citaId;
-                document.getElementById('modalReprogramar').classList.remove('hidden');
-            }
-            function cerrarModalReprogramar() {
-                document.getElementById('modalReprogramar').classList.add('hidden');
-                document.getElementById('formReprogramar').reset();
-            }
-
-            // FUNCIONES FETCH: Cancelar y Reprogramar
+            // FUNCIONES FETCH: Cancelar
             async function cancelarCita(citaId) {
                 const confirmar = await confirmarEnAplicacion({
                     titulo: 'Cancelar cita',
@@ -474,35 +440,17 @@ html(lang="es")
                 }
             }
 
-            async function guardarReprogramacion(event) {
-                event.preventDefault();
-                
-                const citaId = document.getElementById('citaIdReprogramar').value;
-                const nuevaFecha = document.getElementById('nuevaFecha').value;
-                const nuevaHora = document.getElementById('nuevaHora').value;
-                const csrf = document.getElementById('csrfToken').value;
-
-                try {
-                    const respuesta = await fetch(`/citas/${citaId}/reprogramar`, {
-                        method: 'POST',
-                        headers: { 
-                            'Content-Type': 'application/json', 
-                            'CSRF-Token': csrf 
-                        },
-                        body: JSON.stringify({ nuevaFecha, nuevaHora, _csrf: csrf })
+            document.addEventListener('DOMContentLoaded', () => {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('reprogramada') === '1') {
+                    mostrarNotificacion({
+                        tipo: 'success',
+                        titulo: 'Cita reprogramada',
+                        mensaje: 'La fecha y la hora de tu cita se actualizaron correctamente.'
                     });
-                    
-                    const resultado = await respuesta.json();
-                    
-                    if(respuesta.ok) {
-                        mostrarNotificacion({ tipo: 'success', titulo: 'Cita reprogramada', mensaje: 'La fecha y la hora de tu cita se actualizaron correctamente.' });
-                        window.setTimeout(() => window.location.reload(), 900); 
-                    } else {
-                        mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo reprogramar', mensaje: resultado.error || 'Ocurrió un problema al reprogramar la cita.' });
-                    }
-                } catch (error) {
-                    console.error("Error:", error);
-                    mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+                    params.delete('reprogramada');
+                    const nuevaUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
+                    window.history.replaceState({}, '', nuevaUrl);
                 }
-            }
+            });
         script(src="/js/notificaciones.js")

@@ -107,11 +107,12 @@ const verPatientPanel = async (req, res) => {
                 include: [{
                     model: Usuario,
                     as: 'medico',
-                    attributes: ['nombre', 'apellido', 'especialidad'],
+                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle'],
                     required: false
                 }],
                 order: [['fecha', 'ASC'], ['hora', 'ASC']]
             }),
+           
             HistoriaClinica.findAll({
                 where: { paciente_id: pacienteId },
                 include: [
@@ -459,9 +460,33 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
             attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta']
         });
 
-        const { medicoId, fecha } = req.query;
+        const { medicoId, fecha, error, reprogramarId } = req.query;
 
-        let fechaBase = fecha ? new Date(`${fecha}T12:00:00`) : new Date();
+        let citaReprogramar = null;
+        if (reprogramarId) {
+            citaReprogramar = await Cita.findOne({
+                where: {
+                    id: reprogramarId,
+                    paciente_id: req.usuario.id,
+                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
+                },
+                include: [{
+                    model: Usuario,
+                    as: 'medico',
+                    attributes: ['id', 'nombre', 'apellido', 'especialidad']
+                }]
+            });
+        }
+
+        const medicoIdEfectivo = citaReprogramar ? citaReprogramar.medico_id : medicoId;
+        const hoyBogotaISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+
+        let fechaInicial = fecha;
+        if (!fechaInicial && citaReprogramar && citaReprogramar.fecha >= hoyBogotaISO) {
+            fechaInicial = citaReprogramar.fecha;
+        }
+
+        let fechaBase = fechaInicial ? new Date(`${fechaInicial}T12:00:00`) : new Date();
         
         let diaSemana = fechaBase.getDay();
         let diff = fechaBase.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
@@ -496,12 +521,12 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
         let citasMedico = [];
         let medicoSeleccionado = null;
 
-        if (medicoId) {
-            medicoSeleccionado = await Usuario.findByPk(medicoId);
+        if (medicoIdEfectivo) {
+            medicoSeleccionado = await Usuario.findByPk(medicoIdEfectivo);
             
             citasMedico = await Cita.findAll({
                 where: {
-                    medico_id: medicoId,
+                    medico_id: medicoIdEfectivo,
                     estado: { [Op.in]: ['pendiente', 'confirmada'] }
                 }
             });
@@ -511,10 +536,13 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
             usuario: req.usuario,
             medicos,
             medicoSeleccionado,
+            citaReprogramar,
             citas: citasMedico,
             diasSemana,
             fechaAnterior: formatDateISO(semAnteriorObj),
             fechaSiguiente: formatDateISO(semSiguienteObj),
+            ahoraMs: Date.now(),
+            errorAgendamiento: error || null,
             csrfToken: req.csrfToken ? req.csrfToken() : null
         });
 

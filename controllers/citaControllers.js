@@ -13,52 +13,152 @@ const HORARIO_POR_DEFECTO = {
     6: { activo: false, inicio: '08:00', fin: '17:00' }
 };
 
-const obtenerHorarioMedico = (medico) => {
-    if (!medico || !medico.horarios_detalle) return HORARIO_POR_DEFECTO;
-    try {
-        const parsed = typeof medico.horarios_detalle === 'string'
-            ? JSON.parse(medico.horarios_detalle)
-            : medico.horarios_detalle;
-        return parsed && typeof parsed === 'object' ? parsed : HORARIO_POR_DEFECTO;
-    } catch {
-        return HORARIO_POR_DEFECTO;
-    }
+const normalizarHoraTexto = (hStr, ampm = '') => {
+    const partes = hStr.split(':');
+    let hora = Number(partes[0]);
+    const min = partes[1] ? partes[1].padStart(2, '0') : '00';
+    const sufijo = ampm.toUpperCase();
+    if (sufijo === 'PM' && hora < 12) hora += 12;
+    if (sufijo === 'AM' && hora === 12) hora = 0;
+    return `${String(hora).padStart(2, '0')}:${min}`;
 };
 
-const validarDisponibilidadMedico = async ({ medico, fecha, hora, excluirCitaId = null }) => {
+const parsearHorarioTextoLegado = (texto) => {
+    if (!texto || typeof texto !== 'string') return null;
+
+    const base = {
+        0: { activo: false, inicio: '08:00', fin: '17:00' },
+        1: { activo: false, inicio: '08:00', fin: '17:00' },
+        2: { activo: false, inicio: '08:00', fin: '17:00' },
+        3: { activo: false, inicio: '08:00', fin: '17:00' },
+        4: { activo: false, inicio: '08:00', fin: '17:00' },
+        5: { activo: false, inicio: '08:00', fin: '17:00' },
+        6: { activo: false, inicio: '08:00', fin: '17:00' }
+    };
+
+    const diasClaves = [
+        { idx: 0, regex: /\b(lunes|lun)\b/i },
+        { idx: 1, regex: /\b(martes|mar)\b/i },
+        { idx: 2, regex: /\b(mi[eé]rcoles|mi[eé])\b/i },
+        { idx: 3, regex: /\b(jueves|jue)\b/i },
+        { idx: 4, regex: /\b(viernes|vie)\b/i },
+        { idx: 5, regex: /\b(s[aá]bado|s[aá]b)\b/i },
+        { idx: 6, regex: /\b(domingo|dom)\b/i }
+    ];
+
+    const bloques = texto.split('|');
+    let encontroAlgo = false;
+
+    for (const bloque of bloques) {
+        const horasMatch = bloque.match(/(\d{1,2}(?::\d{2})?)\s*(AM|PM)?\s*(?:-|a|hasta)\s*(\d{1,2}(?::\d{2})?)\s*(AM|PM)?/i);
+        if (!horasMatch) continue;
+
+        const inicio = normalizarHoraTexto(horasMatch[1], horasMatch[2] || '');
+        const fin = normalizarHoraTexto(horasMatch[3], horasMatch[4] || '');
+        const rangoMatch = bloque.match(/\b(lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b|domingo|dom)\b\s*(?:a|-|hasta)\s*\b(lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b|domingo|dom)\b/i);
+
+        if (rangoMatch) {
+            const idxInicio = diasClaves.findIndex(d => d.regex.test(rangoMatch[1]));
+            const idxFin = diasClaves.findIndex(d => d.regex.test(rangoMatch[2]));
+            if (idxInicio !== -1 && idxFin !== -1 && idxInicio <= idxFin) {
+                for (let i = idxInicio; i <= idxFin; i++) {
+                    base[i] = { activo: true, inicio, fin };
+                    encontroAlgo = true;
+                }
+                continue;
+            }
+        }
+
+        for (const d of diasClaves) {
+            if (d.regex.test(bloque)) {
+                base[d.idx] = { activo: true, inicio, fin };
+                encontroAlgo = true;
+            }
+        }
+    }
+
+    return encontroAlgo ? base : null;
+};
+
+const obtenerHorarioMedico = (medico) => {
+    if (!medico) return HORARIO_POR_DEFECTO;
+    if (medico.horarios_detalle) {
+        try {
+            const parsed = typeof medico.horarios_detalle === 'string'
+                ? JSON.parse(medico.horarios_detalle)
+                : medico.horarios_detalle;
+            if (parsed && typeof parsed === 'object') return parsed;
+        } catch {
+            // Continúa al respaldo en texto
+        }
+    }
+    return parsearHorarioTextoLegado(medico.horarios) || HORARIO_POR_DEFECTO;
+};
+
+const validarDisponibilidadMedico = async ({
+    medico,
+    fecha,
+    hora,
+    excluirCitaId = null,
+    minAnticipacionHoras = 12
+}) => {
     if (!medico) {
-        return { valido: false, error: 'Médico no encontrado.' };
+        return { valido: false, codigo: 'no_disponible', error: 'Médico no encontrado.' };
     }
 
     if (!fecha || !hora || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha))) {
-        return { valido: false, error: 'La fecha seleccionada no es válida.' };
+        return { valido: false, codigo: 'fecha_invalida', error: 'La fecha seleccionada no es válida.' };
     }
 
     const horaStr = String(hora).trim();
     if (!/^\d{2}:\d{2}(:\d{2})?$/.test(horaStr)) {
-        return { valido: false, error: 'La hora seleccionada no es válida.' };
+        return { valido: false, codigo: 'hora_invalida', error: 'La hora seleccionada no es válida.' };
+    }
+
+    const horaHHMM = horaStr.slice(0, 5);
+    const citaDate = new Date(`${fecha}T${horaHHMM}:00-05:00`);
+    if (Number.isNaN(citaDate.getTime())) {
+        return { valido: false, codigo: 'fecha_invalida', error: 'La fecha u hora seleccionada no es válida.' };
+    }
+
+    const ahoraMs = Date.now();
+    const citaMs = citaDate.getTime();
+
+    if (citaMs <= ahoraMs) {
+        return {
+            valido: false,
+            codigo: 'pasado',
+            error: 'No puedes agendar ni reprogramar una cita en un día u hora anterior a la actual.'
+        };
+    }
+
+    if (minAnticipacionHoras > 0 && (citaMs - ahoraMs) < minAnticipacionHoras * 60 * 60 * 1000) {
+        return {
+            valido: false,
+            codigo: 'anticipacion',
+            error: `Debes agendar tu cita con al menos ${minAnticipacionHoras} horas de anticipación.`
+        };
     }
 
     const fechaObj = new Date(`${fecha}T12:00:00`);
-    if (Number.isNaN(fechaObj.getTime())) {
-        return { valido: false, error: 'La fecha seleccionada no es válida.' };
-    }
-
     const jsDay = fechaObj.getDay();
     const diaIdx = jsDay === 0 ? 6 : jsDay - 1;
     const horario = obtenerHorarioMedico(medico);
     const cfgDia = horario[diaIdx] || horario[String(diaIdx)];
-    const horaHHMM = horaStr.slice(0, 5);
 
     if (!cfgDia || !cfgDia.activo || horaHHMM < cfgDia.inicio || horaHHMM >= cfgDia.fin) {
-        return { valido: false, error: 'El médico no atiende en el día u horario seleccionado.' };
+        return {
+            valido: false,
+            codigo: 'fuera_horario',
+            error: 'El médico no atiende en el día u horario seleccionado.'
+        };
     }
 
-    const prefijoHora = horaHHMM.slice(0, 2);
+const prefijoHora = horaHHMM.slice(0, 2);
     const whereChoque = {
         medico_id: medico.id,
         fecha,
-        hora: { [Op.like]: `${prefijoHora}:%` },
+        hora: { [Op.between]: [`${prefijoHora}:00:00`, `${prefijoHora}:59:59`] },
         estado: { [Op.in]: ['pendiente', 'confirmada'] }
     };
 
@@ -68,7 +168,11 @@ const validarDisponibilidadMedico = async ({ medico, fecha, hora, excluirCitaId 
 
     const citaExistente = await Cita.findOne({ where: whereChoque });
     if (citaExistente) {
-        return { valido: false, error: 'Ese horario ya se encuentra ocupado.' };
+        return {
+            valido: false,
+            codigo: 'ocupado',
+            error: 'Ese horario ya se encuentra ocupado.'
+        };
     }
 
     return { valido: true };
@@ -85,23 +189,29 @@ const crearCita = async (req, res) => {
         ]);
 
         if (!medico || !paciente || !fecha || !hora || !motivo || !String(motivo).trim()) {
-            return res.redirect('/patientPanel');
+            return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id || '')}&error=datos_incompletos`);
         }
 
-        const disponibilidad = await validarDisponibilidadMedico({ medico, fecha, hora });
+        const disponibilidad = await validarDisponibilidadMedico({
+            medico,
+            fecha,
+            hora,
+            minAnticipacionHoras: 12
+        });
+
         if (!disponibilidad.valido) {
-            return res.redirect(`/paciente/agendar?medicoId=${medico.id}&fecha=${encodeURIComponent(fecha)}`);
+            return res.redirect(`/paciente/agendar?medicoId=${medico.id}&fecha=${encodeURIComponent(fecha)}&error=${encodeURIComponent(disponibilidad.codigo)}`);
         }
 
         const token = randomBytes(32).toString('hex');
         const tokenHash = createHash('sha256').update(token).digest('hex');
         const cita = await Cita.create({
             paciente_id,
-            medico_id,
+            medico_id: medico.id,
             fecha,
             hora,
             motivo: String(motivo).trim(),
-            especialidad: medico.especialidad || 'General',
+            especialidad: String(medico.especialidad || 'General').slice(0, 100),
             estado: 'pendiente',
             token_decision_hash: tokenHash,
             token_decision_expira: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -110,14 +220,14 @@ const crearCita = async (req, res) => {
         try {
             await emailNuevaSolicitudCita({ medico, paciente, cita, token });
         } catch (emailError) {
-            // La solicitud se conserva aunque el servidor de correo esté temporalmente fuera de servicio.
             console.error('No se pudo enviar el correo de nueva solicitud:', emailError.message);
         }
 
         return res.redirect('/patientPanel');
     } catch (error) {
         console.error('Error detallado al crear la cita:', error);
-        return res.redirect('/patientPanel');
+        const medicoId = req.body?.medico_id ? encodeURIComponent(req.body.medico_id) : '';
+        return res.redirect(`/paciente/agendar?medicoId=${medicoId}&error=error_servidor`);
     }
 };
 
@@ -244,7 +354,7 @@ const decidirCitaDesdePanel = async (req, res) => {
 const cancelarCita = async (req, res) => {
     const { id } = req.params;
     const usuarioId = req.usuario.id;
-    const rol = req.usuario.rol; // 'paciente' o 'medico'
+    const rol = req.usuario.rol;
 
     try {
         const cita = await Cita.findByPk(id);
@@ -253,7 +363,6 @@ const cancelarCita = async (req, res) => {
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
 
-        // Verificamos que quien cancela sea el paciente o el médico de ESA cita
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
@@ -267,7 +376,6 @@ const cancelarCita = async (req, res) => {
     }
 };
 
-// 2. Función para Reprogramar Cita
 const reprogramarCita = async (req, res) => {
     const { id } = req.params;
     const { nuevaFecha, nuevaHora } = req.body;
@@ -281,7 +389,6 @@ const reprogramarCita = async (req, res) => {
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
 
-        // Verificamos permisos
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
@@ -290,7 +397,8 @@ const reprogramarCita = async (req, res) => {
             medico,
             fecha: nuevaFecha,
             hora: nuevaHora,
-            excluirCitaId: cita.id
+            excluirCitaId: cita.id,
+            minAnticipacionHoras: rol === 'medico' ? 0 : 12
         });
 
         if (!disponibilidad.valido) {
