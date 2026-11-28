@@ -1,3 +1,4 @@
+import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { check, validationResult } from "express-validator";
 import { Op } from "sequelize";
 import bcrypt from "bcryptjs";
@@ -29,7 +30,7 @@ const obtenerUsuarioActivo = async (req) => {
         const usuario = await Usuario.findByPk(decoded.id, {
             attributes: { exclude: ["password", "token"] }
         });
-        return usuario || null;
+        return cuentaActiva(usuario) ? usuario : null;
     } catch {
         return null;
     }
@@ -48,6 +49,7 @@ const formularioLogin = async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.render("login", {
         autenticado: true,
+        errores: req.query.estado === "inactiva" ? [{msg:"Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación."}] : req.query.estado === "eliminada" ? [{msg:"Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI."}] : undefined,
         tituloPagina: "Inicio de Sesión",
         csrfToken: req.csrfToken()
     });
@@ -84,7 +86,7 @@ const verPatientPanel = async (req, res) => {
         const { especialidad } = req.query;
         const condicionesMedicos = {
             rol: 'medico',
-            estado_aprobacion: 'aprobado'
+            estado_aprobacion: 'aprobado', estado_cuenta: 'activa'
         };
 
         if (especialidad && especialidad.trim() !== '') {
@@ -97,7 +99,7 @@ const verPatientPanel = async (req, res) => {
                 attributes: ['especialidad'],
                 where: {
                     rol: 'medico',
-                    estado_aprobacion: 'aprobado',
+                    estado_aprobacion: 'aprobado', estado_cuenta: 'activa',
                     especialidad: { [Op.not]: null }
                 },
                 group: ['especialidad']
@@ -255,7 +257,7 @@ const confirmar = async (req, res) => {
     const { token } = req.params;
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Cuenta confirmada",
             mensaje: "Hubo un error al confirmar la cuenta",
@@ -296,7 +298,7 @@ const resetPassword = async (req, res) => {
     const { email } = req.body;
     const usuario = await Usuario.findOne({ where: { email } });
     
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("forgotPassword", {
             tituloPagina: "Recuperar contraseña",
             csrfToken: req.csrfToken(),
@@ -325,7 +327,7 @@ const comprobarToken = async (req, res) => {
     const { token } = req.params;
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Restablecer contraseña",
             mensaje: "Hubo un error al validar el token",
@@ -364,7 +366,7 @@ const nuevaPassword = async (req, res) => {
 
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Restablecer contraseña",
             mensaje: "Hubo un error al validar tu información, intenta de nuevo",
@@ -385,11 +387,6 @@ const nuevaPassword = async (req, res) => {
 };
 
 const autenticar = async (req, res) => {
-    const usuarioActivo = await obtenerUsuarioActivo(req);
-    if (usuarioActivo) {
-        return redirigirPorRol(res, usuarioActivo.rol);
-    }
-
     await check("email").isEmail().withMessage("El correo es obligatorio").run(req);
     await check("password").notEmpty().withMessage("La contraseña no puede estar vacía").run(req);
 
@@ -412,6 +409,13 @@ const autenticar = async (req, res) => {
             csrfToken: req.csrfToken(),
             errores: [{ msg: "El usuario no existe" }]
         });
+    }
+
+    if (!cuentaActiva(usuario)) {
+        res.clearCookie("_token", COOKIE_OPCIONES);
+        const correcta = await usuario.verificarPassword(password);
+        const msg = !correcta ? "Contraseña incorrecta" : usuario.estado_cuenta === "inactiva" ? "Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación. No necesitas crear una cuenta nueva." : "Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI. Comunícate con el administrador si necesitas ayuda.";
+        return res.render("login", { tituloPagina: "Iniciar Sesión", csrfToken: req.csrfToken(), errores: [{ msg }] });
     }
 
     if (!usuario.confirmado) {
@@ -456,7 +460,7 @@ const autenticar = async (req, res) => {
 const verAgendaMedicoParaPaciente = async (req, res) => {
     try {
         const medicos = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'aprobado' },
+            where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
             attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta']
         });
 
@@ -522,7 +526,7 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
         let medicoSeleccionado = null;
 
         if (medicoIdEfectivo) {
-            medicoSeleccionado = await Usuario.findByPk(medicoIdEfectivo);
+            medicoSeleccionado = await Usuario.findOne({where:{id:medicoIdEfectivo,rol:"medico",estado_aprobacion:"aprobado",estado_cuenta:"activa"}});
             
             citasMedico = await Cita.findAll({
                 where: {
@@ -553,13 +557,15 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
 };
 const verificarSesion = async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    const usuarioActivo = await obtenerUsuarioActivo(req);
-
-    if (!usuarioActivo) {
-        return res.status(401).json({ activa: false });
+    try {
+        const decoded = jwt.verify(req.cookies?._token, process.env.JWT_SECRET);
+        const usuario = await Usuario.findByPk(decoded.id, {attributes:['id','estado_cuenta']});
+        if (cuentaActiva(usuario)) return res.json({activa:true});
+        res.clearCookie('_token', COOKIE_OPCIONES);
+        return res.status(401).json({activa:false, estado:usuario?.estado_cuenta});
+    } catch {
+        return res.status(401).json({activa:false});
     }
-
-    return res.status(200).json({ activa: true });
 };
 
 export { 

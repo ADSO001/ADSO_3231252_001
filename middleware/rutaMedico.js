@@ -1,3 +1,4 @@
+import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import jwt from 'jsonwebtoken';
 import Usuario from '../models/usuarios.js';
 
@@ -14,8 +15,8 @@ const rutaMedico = async (req, res, next) => {
         const decoded = jwt.verify(_token, process.env.JWT_SECRET);
         const usuario = await Usuario.findByPk(decoded.id);
 
-        if (!usuario) {
-            return res.redirect('/login');
+        if (!cuentaActiva(usuario)) {
+            return res.clearCookie('_token', {path:'/', httpOnly:true, sameSite:'lax'}).redirect(usuario?.estado_cuenta === 'inactiva' ? '/login?estado=inactiva' : usuario?.estado_cuenta === 'eliminada' ? '/login?estado=eliminada' : '/login');
         }
 
         if (usuario.rol !== 'medico') {

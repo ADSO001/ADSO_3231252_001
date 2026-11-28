@@ -47,6 +47,10 @@ html(lang="es")
             i(data-lucide="clock", class="w-[20px] h-[20px]")
             | Horarios
 
+
+          a(href="/admin/configuracion", class="flex items-center gap-[10px] px-[15px] py-[8px] text-[#555555] rounded-[10px] text-[14px] font-bold bg-[#f5f5f5] hover:bg-[#e8e8e8] no-underline transition-colors")
+            i(data-lucide="settings", class="w-[20px] h-[20px]")
+            | Configuración
         div(class="p-[20px] border-t border-gray-200 flex flex-col gap-[15px]")
           div(class="flex items-center gap-[10px]")
             div(class="w-[35px] h-[35px] rounded-full bg-black text-white flex items-center justify-center")
@@ -99,6 +103,7 @@ html(lang="es")
                 a(href=`/patientManagement/${paciente.id}` class="w-full py-[8px] border border-gray-300 rounded-[8px] bg-white text-[12px] font-bold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer shadow-sm flex items-center justify-center gap-[6px] no-underline")
                   i(data-lucide="folder", class="w-[14px] h-[14px]")
                   | Ver Expediente
+
           else
             div(class="col-span-full p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded-lg")
               p(class="font-medium") No hay pacientes registrados en el sistema.

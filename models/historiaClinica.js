@@ -2,6 +2,8 @@ import { DataTypes } from 'sequelize';
 import db from '../config/db.js';
 
 const HistoriaClinica = db.define('historias_clinicas', {
+  paciente_archivado: { type: DataTypes.JSONB, allowNull: true },
+  medico_archivado: { type: DataTypes.JSONB, allowNull: true },
   id: {
     type: DataTypes.INTEGER,
     autoIncrement: true,
@@ -16,11 +18,11 @@ const HistoriaClinica = db.define('historias_clinicas', {
   },
   paciente_id: {
     type: DataTypes.INTEGER,
-    allowNull: false
+    allowNull: true
   },
   medico_id: {
     type: DataTypes.INTEGER,
-    allowNull: false
+    allowNull: true
   },
   motivo: {
     type: DataTypes.STRING(500),

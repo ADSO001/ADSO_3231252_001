@@ -61,6 +61,12 @@ const Usuario = db.define('usuarios', {
         type: DataTypes.STRING,
         defaultValue: 'aprobado' 
     },
+    estado_cuenta: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "activa",
+        validate: { isIn: [["activa", "inactiva", "eliminada"]] }
+    },
     confirmado: {
         type: DataTypes.BOOLEAN,
         defaultValue: false

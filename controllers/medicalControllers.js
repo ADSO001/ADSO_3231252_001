@@ -171,19 +171,17 @@ const medicalPanel = async (req, res) => {
         });
 
         const pacientesRelacionados = [...new Set(
-            citas.filter(cita => cita.estado !== 'cancelada').map(cita => cita.paciente_id)
+            citas.filter(cita => cita.estado !== 'cancelada' && cita.paciente_id != null).map(cita => cita.paciente_id)
         )];
-        const historiasClinicas = pacientesRelacionados.length
-            ? await HistoriaClinica.findAll({
-                where: { paciente_id: { [Op.in]: pacientesRelacionados } },
+        const historiasClinicas = await HistoriaClinica.findAll({
+                where: { [Op.or]: [{ medico_id: req.usuario.id }, { paciente_id: { [Op.in]: pacientesRelacionados } }] },
                 include: [
                     { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento'] },
                     { model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad'] },
                     { model: Cita, as: 'cita', attributes: ['id', 'fecha', 'hora', 'motivo'] }
                 ],
                 order: [['fecha_elaboracion', 'DESC']]
-            })
-            : [];
+            });
 
         const citasHoy = citas.filter(cita => cita.fecha === fechaHoyString && cita.estado !== 'completada');
         const proximasCitas = citas.filter(cita => cita.fecha > fechaHoyString && cita.estado !== 'completada');

@@ -39,8 +39,8 @@ const formularioAdmin = async (req, res) => {
             todasLasCitasRecientes,
             citasDelDiaLista
         ] = await Promise.all([
-            Usuario.count({ where: { rol: 'paciente' } }),
-            Usuario.count({ where: { rol: 'medico', estado_aprobacion: 'aprobado' } }),
+            Usuario.count({ where: { rol: 'paciente', estado_cuenta: 'activa' } }),
+            Usuario.count({ where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' } }),
             Cita.count({ where: { fecha: { [Op.between]: [fechaFiltroInicio, fechaFiltroFin] } } }),
             Cita.findAll({ where: { fecha: { [Op.gte]: limite3Meses } } }),
             Cita.findAll({
@@ -180,7 +180,7 @@ const obtenerDiasSemana = (fechaReferencia) => {
 const formularioDoctorsHours = async (req, res) => {
     try {
         const medicos = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'aprobado' },
+            where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
             attributes: ['id', 'nombre', 'apellido', 'especialidad', 'horarios']
         });
 
@@ -224,14 +224,14 @@ const formularioDoctorsHours = async (req, res) => {
 const formulariopatientManagement = async (req, res) => {
     try {
         const pacientes = await Usuario.findAll({
-            where: { rol: 'paciente' },
-            attributes: ['id', 'nombre', 'apellido', 'tipo_documento', 'numero_documento', 'email', 'telefono', 'fecha_nacimiento', 'genero']
+            where: { rol: 'paciente', estado_cuenta: { [Op.ne]: 'eliminada' } },
+            attributes: ['id', 'nombre', 'apellido', 'tipo_documento', 'numero_documento', 'email', 'telefono', 'fecha_nacimiento', 'genero', 'estado_cuenta']
         });
 
         res.render('patientManagement', {
             tituloPagina: 'Gestión de Pacientes',
             usuario: req.usuario,
-            pacientes
+            pacientes, csrfToken: req.csrfToken(), cuenta: req.query.cuenta
         });
     } catch (error) {
         console.error('Error al listar pacientes:', error);
@@ -341,13 +341,13 @@ const verHistoriaClinica = async (req, res) => {
 const managementDoctors = async (req, res) => {
     try {
         const medicosAprobados = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'aprobado' }
+            where: { rol: 'medico', estado_cuenta: { [Op.ne]: 'eliminada' } }
         });
 
         res.render("physicianManagement", {
             tituloPagina: "Gestión de Médicos",
             usuario: req.usuario,
-            medicos: medicosAprobados
+            medicos: medicosAprobados, csrfToken: req.csrfToken(), cuenta: req.query.cuenta
         });
     } catch (error) {
         console.error("Error al cargar los médicos aprobados:", error);
@@ -358,7 +358,7 @@ const managementDoctors = async (req, res) => {
 const confirmDoctors = async (req, res) => {
     try {
         const medicosPendientes = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'pendiente' }
+            where: { rol: 'medico', estado_aprobacion: 'pendiente', estado_cuenta: 'activa' }
         });
 
         const medicosAprobados = await Usuario.findAll({
@@ -383,7 +383,7 @@ const aprobarMedico = async (req, res) => {
     const { id } = req.params;
 
     try {
-        const medico = await Usuario.findOne({ where: { id, rol: 'medico' } });
+        const medico = await Usuario.findOne({ where: { id, rol: 'medico', estado_cuenta: 'activa' } });
 
         if (medico) {
             medico.estado_aprobacion = 'aprobado';
@@ -407,7 +407,7 @@ const rechazarMedico = async (req, res) => {
     const { motivo } = req.body;
 
     try {
-        const medico = await Usuario.findOne({ where: { id, rol: 'medico' } });
+        const medico = await Usuario.findOne({ where: { id, rol: 'medico', estado_cuenta: 'activa' } });
 
         if (medico) {
             await emailMedicoRechazado({
@@ -424,7 +424,7 @@ const rechazarMedico = async (req, res) => {
                 }
             }
 
-            await medico.destroy();
+            await medico.update({estado_cuenta: "eliminada", estado_aprobacion: "rechazado", token: null});
         }
 
         return res.redirect("/managementSpecialities");

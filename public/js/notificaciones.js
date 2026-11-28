@@ -118,8 +118,8 @@
       const icono = document.createElement('div');
       icono.className = `sigcmi-confirmacion__icono${peligro ? ' sigcmi-confirmacion__icono--peligro' : ''}`;
       icono.innerHTML = peligro
-        ? '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>'
-        : '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>';
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5m0 3v1"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3v1"/></svg>';
 
       const encabezado = document.createElement('h2');
       encabezado.id = 'sigcmi-confirmacion-titulo';
@@ -156,6 +156,7 @@
 
       const manejarTecla = (evento) => {
         if (evento.key === 'Escape') finalizar(false);
+        if (evento.key === 'Tab') { evento.preventDefault(); (document.activeElement === cancelar ? confirmar : cancelar).focus(); }
       };
 
       cancelar.addEventListener('click', () => finalizar(false));

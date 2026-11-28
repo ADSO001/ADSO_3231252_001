@@ -17,9 +17,9 @@
         }
     }
 
-    function redirigirALogin() {
+    function redirigirALogin(estado) {
         if (!esPaginaLogin) {
-            window.location.replace('/login');
+            window.location.replace('/login' + (['inactiva','eliminada'].includes(estado) ? '?estado=' + estado : ''));
         }
     }
 
@@ -73,11 +73,15 @@
                 cache: 'no-store'
             });
 
-            if (!respuesta.ok) {
-                redirigirALogin();
+            if (respuesta.status === 401) {
+                const datos = await respuesta.json().catch(() => ({}));
+                redirigirALogin(datos.estado);
             }
         } catch (_) {}
     }
+
+    validarSesionActiva();
+    window.setInterval(() => { if (document.visibilityState === 'visible') validarSesionActiva(); }, 5000);
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {

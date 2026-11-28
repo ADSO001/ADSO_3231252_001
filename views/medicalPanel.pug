@@ -179,6 +179,9 @@ html(lang="es")
           p#especialidadMedico(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
 
       div.doctor-header-actions
+        a.header-btn-secondary(href="/mi-perfil")
+          i(class="fa-solid fa-user-pen")
+          | Mi perfil
         a(href="/medico/mi-agenda", class="no-underline")
           button(type="button", class="header-btn-secondary")
             i(class="fa-solid fa-calendar-days text-gray-500")
@@ -229,6 +232,9 @@ html(lang="es")
                   | Historias clínicas
 
         div.mobile-drawer-actions
+          a.header-btn-secondary(href="/mi-perfil")
+            i(class="fa-solid fa-user-pen")
+            | Mi perfil
           a(href="/medico/mi-agenda", class="no-underline")
             button(type="button", class="header-btn-secondary")
               i(class="fa-solid fa-calendar-days text-gray-500")
@@ -306,7 +312,7 @@ html(lang="es")
               article.solicitud-card
                 div.solicitud-info
                   div.solicitud-titulo
-                    span(class="font-bold text-[15px] text-gray-900")= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                    span(class="font-bold text-[15px] text-gray-900")= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     span.status-badge.status-pendiente Pendiente
                   div.solicitud-detalles
                     p.solicitud-detalle
@@ -320,7 +326,7 @@ html(lang="es")
                       | #{cita.especialidad}
                     p.solicitud-detalle
                       i(class="fa-regular fa-envelope")
-                      | #{cita.paciente.email}
+                      | #{(cita.paciente || {}).email || "No disponible"}
                   p.solicitud-motivo= cita.motivo
                 div.solicitud-acciones
                   form(action=`/medico/citas/${cita.id}/estado` method="POST" class="w-full" onsubmit="return decidirSolicitud(event, this, 'confirmada')")
@@ -362,7 +368,7 @@ html(lang="es")
                   div.cita-detalles
                     div.cita-fila
                       span.cita-label Paciente:
-                      span.cita-valor= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     if cita.especialidad
                       div.cita-fila
                         span.cita-label Especialidad:
@@ -372,7 +378,7 @@ html(lang="es")
                       span.cita-valor-secundario= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
-                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${cita.paciente.nombre} ${cita.paciente.apellido}')` class="btn-action-dark") Atender Paciente
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -410,7 +416,7 @@ html(lang="es")
                   div.cita-detalles
                     div.cita-fila
                       span.cita-label Paciente:
-                      span.cita-valor= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     if cita.especialidad
                       div.cita-fila
                         span.cita-label Especialidad:
@@ -420,7 +426,7 @@ html(lang="es")
                       span.cita-valor-secundario= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
-                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${cita.paciente.nombre} ${cita.paciente.apellido}')` class="btn-action-dark") Atender Paciente
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -441,7 +447,7 @@ html(lang="es")
               div.historia-card
                 div.historia-info
                   p(class="text-[11px] uppercase font-bold tracking-wide text-gray-500 m-0")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
-                  h3(class="text-[15px] font-bold text-gray-900 m-0")= `${historia.paciente.nombre} ${historia.paciente.apellido}`
+                  h3(class="text-[15px] font-bold text-gray-900 m-0")= `${(historia.paciente || historia.paciente_archivado || {}).nombre || "Paciente"} ${(historia.paciente || historia.paciente_archivado || {}).apellido || ""}`
                   p(class="text-[13px] text-gray-600 m-0")= `Motivo: ${historia.motivo}`
                   p(class="text-[13px] text-gray-600 m-0")= `Diagnóstico: ${historia.diagnostico_principal || 'No registrado'} · CIE-10: ${historia.codigo_cie10 || 'No registrado'}`
                   if historia.medico

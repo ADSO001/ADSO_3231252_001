@@ -124,6 +124,9 @@ html(lang="es")
                     p#tipoUsuarioPaciente(class="text-[12px] text-gray-500 m-0") Portal del Paciente
 
             div.patient-header-actions
+                a.header-btn-secondary(href="/mi-perfil")
+                    i(class="fa-solid fa-user-pen")
+                    | Mi perfil
                 a(href="/cerrar-sesion", class="no-underline")
                     button#logout(type="button", class="header-btn-primary")
                         i(class="fa-solid fa-right-from-bracket")
@@ -163,6 +166,9 @@ html(lang="es")
                                     | Historial clínico
 
                 div.mobile-drawer-actions
+                    a.header-btn-secondary(href="/mi-perfil")
+                        i(class="fa-solid fa-user-pen")
+                        | Mi perfil
                     a(href="/help", class="no-underline")
                         button(type="button", class="header-btn-secondary")
                             i(class="fa-solid fa-circle-question text-gray-500")

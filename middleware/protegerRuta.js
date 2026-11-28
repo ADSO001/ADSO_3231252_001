@@ -1,3 +1,4 @@
+import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import jwt from "jsonwebtoken";
 import Usuario from "../models/usuarios.js";
 
@@ -8,7 +9,7 @@ const COOKIE_OPCIONES = {
 };
 
 const protegerRuta = async (req, res, next) => {
-    res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.set?.("Cache-Control", "no-store, no-cache, must-revalidate, private");
 
     const token = req.cookies._token;
 
@@ -23,8 +24,8 @@ const protegerRuta = async (req, res, next) => {
             attributes: { exclude: ["password", "token"] }
         });
 
-        if (!usuario) {
-            return res.clearCookie("_token", COOKIE_OPCIONES).redirect("/login");
+        if (!cuentaActiva(usuario)) {
+            return res.clearCookie("_token", COOKIE_OPCIONES).redirect(usuario?.estado_cuenta === "inactiva" ? "/login?estado=inactiva" : usuario?.estado_cuenta === "eliminada" ? "/login?estado=eliminada" : "/login");
         }
 
         req.usuario = usuario;

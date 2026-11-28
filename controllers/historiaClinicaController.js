@@ -87,6 +87,7 @@ const puedeConsultarHistoria = async (usuario, historia) => {
   if (usuario.rol === 'paciente') return historia.paciente_id === usuario.id;
   if (usuario.rol === 'medico') {
     if (historia.medico_id === usuario.id) return true;
+    if (historia.paciente_id == null) return false;
     const relacionClinica = await Cita.findOne({
       where: { medico_id: usuario.id, paciente_id: historia.paciente_id, estado: { [Op.ne]: 'cancelada' } }
     });
@@ -132,10 +133,10 @@ export const verHistoriaClinica = async (req, res) => {
       historia,
       datos,
       secciones: seccionesConDatos,
-      paciente: historia.paciente,
-      medico: historia.medico,
+      paciente: historia.paciente || historia.paciente_archivado || {},
+      medico: historia.medico || historia.medico_archivado || {},
       rolUsuario: req.usuario.rol,
-      edadPaciente: calcularEdad(pacienteFecha(historia.paciente?.fecha_nacimiento))
+      edadPaciente: calcularEdad(pacienteFecha((historia.paciente || historia.paciente_archivado)?.fecha_nacimiento))
     });
   } catch (error) {
     console.error('Error al consultar historia clínica:', error);
@@ -150,11 +151,11 @@ export const descargarHistoriaClinicaPDF = async (req, res) => {
     if (!(await puedeConsultarHistoria(req.usuario, historia))) return res.status(403).send('No tienes autorización para descargar esta historia clínica.');
 
     const [paciente, medico] = await Promise.all([
-      Usuario.findByPk(historia.paciente_id),
-      Usuario.findByPk(historia.medico_id)
+      historia.paciente_id == null ? null : Usuario.findByPk(historia.paciente_id),
+      historia.medico_id == null ? null : Usuario.findByPk(historia.medico_id)
     ]);
     const { default: generarPDF } = await import('../helpers/pdfGenerator.js');
-    generarPDF(historia, paciente, medico, res);
+    generarPDF(historia, paciente || historia.paciente_archivado, medico || historia.medico_archivado, res);
   } catch (error) {
     console.error('Error al generar PDF:', error);
     res.status(500).send('Error al generar el PDF de la historia clínica.');

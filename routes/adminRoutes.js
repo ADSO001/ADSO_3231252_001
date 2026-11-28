@@ -27,7 +27,7 @@ router.get('/doctorsHours', protegerRuta, rutaAdmin, formularioDoctorsHours);
 // Rutas de gestión de pacientes
 router.get('/patientManagement', protegerRuta, rutaAdmin, formulariopatientManagement);
 router.get('/patientManagement/:id', protegerRuta, rutaAdmin, detallePaciente);
-router.get('/physicianManagement', protegerRuta, managementDoctors);
+router.get('/physicianManagement', protegerRuta, rutaAdmin, managementDoctors);
 router.get('/historiaClinica/:id', protegerRuta, rutaAdmin, verHistoriaClinica);
 
 // Vista de gestión/aprobación de médicos

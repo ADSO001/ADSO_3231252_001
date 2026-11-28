@@ -1,3 +1,4 @@
+import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { Cita, Usuario } from '../models/index.js';
 import { randomBytes, createHash } from 'node:crypto';
 import { Op } from 'sequelize';
@@ -102,7 +103,7 @@ const validarDisponibilidadMedico = async ({
     excluirCitaId = null,
     minAnticipacionHoras = 12
 }) => {
-    if (!medico) {
+    if (!cuentaActiva(medico)) {
         return { valido: false, codigo: 'no_disponible', error: 'Médico no encontrado.' };
     }
 
@@ -184,11 +185,11 @@ const crearCita = async (req, res) => {
         const paciente_id = req.usuario.id;
 
         const [medico, paciente] = await Promise.all([
-            Usuario.findOne({ where: { id: medico_id, rol: 'medico', estado_aprobacion: 'aprobado' } }),
+            Usuario.findOne({ where: { id: medico_id, rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' } }),
             Usuario.findByPk(paciente_id)
         ]);
 
-        if (!medico || !paciente || !fecha || !hora || !motivo || !String(motivo).trim()) {
+        if (!cuentaActiva(medico) || !cuentaActiva(paciente) || !fecha || !hora || !motivo || !String(motivo).trim()) {
             return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id || '')}&error=datos_incompletos`);
         }
 
@@ -245,10 +246,10 @@ const obtenerDecisionCorreo = async (req, res) => {
                 token_decision_expira: { [Op.gt]: new Date() },
                 estado: 'pendiente'
             },
-            include: [{ model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional'] }, { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email'] }]
+            include: [{ model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional', 'estado_cuenta'] }, { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email', 'estado_cuenta'] }]
         });
 
-        if (!cita) {
+        if (!cita || !cuentaActiva(cita.medico) || !cuentaActiva(cita.paciente)) {
             return res.status(410).render('appointmentDecision', { error: 'Este enlace ya fue utilizado, venció o la solicitud ya fue atendida.' });
         }
 
@@ -281,7 +282,7 @@ const decidirCitaDesdeCorreo = async (req, res) => {
             include: [{ model: Usuario, as: 'medico' }, { model: Usuario, as: 'paciente' }]
         });
 
-        if (!cita) {
+        if (!cita || !cuentaActiva(cita.medico) || !cuentaActiva(cita.paciente)) {
             return res.status(410).render('appointmentDecision', { error: 'Esta solicitud ya fue atendida o el enlace venció.' });
         }
 
