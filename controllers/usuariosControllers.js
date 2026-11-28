@@ -152,6 +152,14 @@ const verPatientPanel = async (req, res) => {
 };
 
 const registrar = async (req, res) => {
+    await check("password")
+        .isLength({ min: 8, max: 72 }).withMessage("La contraseña debe tener entre 8 y 72 caracteres")
+        .matches(/[a-z]/).withMessage("La contraseña debe incluir al menos una letra minúscula")
+        .matches(/[A-Z]/).withMessage("La contraseña debe incluir al menos una letra mayúscula")
+        .matches(/\d/).withMessage("La contraseña debe incluir al menos un número")
+        .matches(/[^A-Za-z0-9\s]/).withMessage("La contraseña debe incluir al menos un carácter especial")
+        .run(req);
+
     let resultado = validationResult(req);
 
     if (!resultado.isEmpty()) {
@@ -331,7 +339,13 @@ const comprobarToken = async (req, res) => {
 };
 
 const nuevaPassword = async (req, res) => {
-    await check("password").isLength({ min: 6 }).withMessage("La contraseña debe tener mínimo 6 caracteres").run(req);
+    await check("password")
+        .isLength({ min: 8, max: 72 }).withMessage("La contraseña debe tener entre 8 y 72 caracteres")
+        .matches(/[a-z]/).withMessage("La contraseña debe incluir al menos una letra minúscula")
+        .matches(/[A-Z]/).withMessage("La contraseña debe incluir al menos una letra mayúscula")
+        .matches(/\d/).withMessage("La contraseña debe incluir al menos un número")
+        .matches(/[^A-Za-z0-9\s]/).withMessage("La contraseña debe incluir al menos un carácter especial")
+        .run(req);
     await check("repeat_password").equals(req.body.password).withMessage("Las contraseñas no coinciden").run(req);
 
     let resultado = validationResult(req);

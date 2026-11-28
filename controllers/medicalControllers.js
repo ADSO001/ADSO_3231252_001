@@ -26,7 +26,14 @@ const registrarMedico = async (req, res) => {
     await check('telefono').notEmpty().withMessage('El teléfono es obligatorio').run(req);
     await check('direccion').notEmpty().withMessage('La dirección es obligatoria').run(req);
     await check('email').isEmail().withMessage('Ingresa un correo electrónico válido').run(req);
-    await check('password').isLength({ min: 8 }).withMessage('La contraseña debe tener al menos 8 caracteres').run(req);
+    await check('password')
+        .isLength({ min: 8, max: 72 }).withMessage('La contraseña debe tener entre 8 y 72 caracteres')
+        .matches(/[a-z]/).withMessage('La contraseña debe incluir al menos una letra minúscula')
+        .matches(/[A-Z]/).withMessage('La contraseña debe incluir al menos una letra mayúscula')
+        .matches(/\d/).withMessage('La contraseña debe incluir al menos un número')
+        .matches(/[^A-Za-z0-9\s]/).withMessage('La contraseña debe incluir al menos un carácter especial')
+        .run(req);
+    await check('repetir_password').equals(req.body.password).withMessage('Las contraseñas no coinciden').run(req);
     await check('repetir_password').equals(req.body.password).withMessage('Las contraseñas no coinciden').run(req);
     await check('especialidad').notEmpty().withMessage('Selecciona tu especialidad').run(req);
     await check('tarjeta_profesional').notEmpty().withMessage('La tarjeta profesional es obligatoria').run(req);
