@@ -122,6 +122,10 @@ html(lang="es")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de documento
               input(type="text", name="numero_documento", maxlength="20", placeholder="Número", value=usuario ? usuario.numero_documento : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
+            div
+              p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar número de documento
+              input(type="text", name="confirmar_documento", maxlength="20", placeholder="Número", value=usuario ? usuario.numero_documento : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Dirección
               input(type="text", name="direccion", maxlength="150", placeholder="Ingrese su dirección", value=usuario ? usuario.direccion : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")

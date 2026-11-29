@@ -163,6 +163,22 @@ const registrar = async (req, res) => {
         .matches(/[^A-Za-z0-9\s]/).withMessage("La contraseña debe incluir al menos un carácter especial")
         .run(req);
 
+    await check("repeat_password")
+        .equals(req.body.password).withMessage("Las contraseñas no coinciden")
+        .run(req);
+
+    await check("numero_documento")
+        .trim()
+        .notEmpty().withMessage("El número de documento es obligatorio")
+        .run(req);
+
+    await check("confirmar_documento")
+        .trim()
+        .notEmpty().withMessage("Debes confirmar tu número de documento")
+        .custom((value, { req }) => value === (req.body.numero_documento || "").trim())
+        .withMessage("Los números de documento no coinciden")
+        .run(req);
+
     let resultado = validationResult(req);
 
     if (!resultado.isEmpty()) {

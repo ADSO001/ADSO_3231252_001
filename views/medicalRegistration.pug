@@ -167,6 +167,10 @@ html(lang="es")
               input(type="text" name="numero_documento" maxlength="20" value= usuario ? usuario.numero_documento : '' placeholder="Número" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
+              p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar número de documento
+              input(type="text" name="confirmar_documento" maxlength="20" value= usuario ? usuario.confirmar_documento : '' placeholder="Repite tu número de documento" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+
+            div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Género
               select(name="genero" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white text-gray-600 cursor-pointer")
                 option(value="" disabled selected=(!usuario || !usuario.genero)) Seleccionar
@@ -181,11 +185,7 @@ html(lang="es")
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Contraseña
               input(type="password" name="password" maxlength="72" data-password-strength class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
-
-            div
-              p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Contraseña
-              input(type="password" name="password" maxlength="72" data-password-strength class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
-
+          
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar contraseña
               input(type="password" name="repetir_password" maxlength="72" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")

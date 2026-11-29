@@ -271,7 +271,52 @@
     });
   }
 
+  function inicializarConfirmacionDocumento(form) {
+    const inputDoc = form.querySelector('input[name="numero_documento"]');
+    const inputConfirmDoc = form.querySelector('input[name="confirmar_documento"]');
+
+    if (!inputDoc || !inputConfirmDoc) return;
+
+    const docIndicator = document.createElement('p');
+    docIndicator.className = 'pw-match-indicator hidden';
+    inputConfirmDoc.insertAdjacentElement('afterend', docIndicator);
+
+    const actualizarConfirmacionDoc = () => {
+      const d1 = inputDoc.value.trim();
+      const d2 = inputConfirmDoc.value.trim();
+
+      if (!d2) {
+        docIndicator.className = 'pw-match-indicator hidden';
+        return false;
+      }
+
+      if (d1 === d2) {
+        docIndicator.className = 'pw-match-indicator is-match';
+        docIndicator.textContent = '✓ El número de documento coincide';
+        return true;
+      }
+
+      docIndicator.className = 'pw-match-indicator is-mismatch';
+      docIndicator.textContent = '✕ Los números de documento no coinciden';
+      return false;
+    };
+
+    inputDoc.addEventListener('input', actualizarConfirmacionDoc);
+    inputConfirmDoc.addEventListener('input', actualizarConfirmacionDoc);
+
+    form.addEventListener('submit', (e) => {
+      if (inputDoc.value.trim() !== inputConfirmDoc.value.trim()) {
+        e.preventDefault();
+        actualizarConfirmacionDoc();
+        inputConfirmDoc.focus();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('form').forEach(inicializarFormulario);
+    document.querySelectorAll('form').forEach((form) => {
+      inicializarFormulario(form);
+      inicializarConfirmacionDocumento(form);
+    });
   });
 })();

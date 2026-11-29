@@ -22,6 +22,12 @@ const registrarMedico = async (req, res) => {
     await check('apellido').notEmpty().withMessage('El apellido es obligatorio').run(req);
     await check('tipo_documento').notEmpty().withMessage('Selecciona el tipo de documento').run(req);
     await check('numero_documento').notEmpty().withMessage('El número de documento es obligatorio').run(req);
+    await check('confirmar_documento')
+        .trim()
+        .notEmpty().withMessage('Debes confirmar tu número de documento')
+        .custom((value, { req }) => value === (req.body.numero_documento || '').trim())
+        .withMessage('Los números de documento no coinciden')
+        .run(req);
     await check('genero').notEmpty().withMessage('Selecciona tu género').run(req);
     await check('telefono').notEmpty().withMessage('El teléfono es obligatorio').run(req);
     await check('direccion').notEmpty().withMessage('La dirección es obligatoria').run(req);
@@ -33,7 +39,6 @@ const registrarMedico = async (req, res) => {
         .matches(/\d/).withMessage('La contraseña debe incluir al menos un número')
         .matches(/[^A-Za-z0-9\s]/).withMessage('La contraseña debe incluir al menos un carácter especial')
         .run(req);
-    await check('repetir_password').equals(req.body.password).withMessage('Las contraseñas no coinciden').run(req);
     await check('repetir_password').equals(req.body.password).withMessage('Las contraseñas no coinciden').run(req);
     await check('especialidad').notEmpty().withMessage('Selecciona tu especialidad').run(req);
     await check('tarjeta_profesional').notEmpty().withMessage('La tarjeta profesional es obligatoria').run(req);
