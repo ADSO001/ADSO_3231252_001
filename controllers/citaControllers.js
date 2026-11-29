@@ -4,6 +4,8 @@ import { randomBytes, createHash } from 'node:crypto';
 import { Op } from 'sequelize';
 import { emailNuevaSolicitudCita, emailEstadoCitaPaciente } from '../helpers/emails.js';
 
+const solicitudesEnProceso = new Set();
+
 const HORARIO_POR_DEFECTO = {
     0: { activo: true, inicio: '08:00', fin: '20:00' },
     1: { activo: true, inicio: '08:00', fin: '20:00' },
@@ -155,7 +157,7 @@ const validarDisponibilidadMedico = async ({
         };
     }
 
-const prefijoHora = horaHHMM.slice(0, 2);
+    const prefijoHora = horaHHMM.slice(0, 2);
     const whereChoque = {
         medico_id: medico.id,
         fecha,
@@ -180,23 +182,17 @@ const prefijoHora = horaHHMM.slice(0, 2);
 };
 
 const crearCita = async (req, res) => {
-    try {
-        const { medico_id, fecha, hora, motivo } = req.body;
-        const paciente_id = req.usuario.id;
-
-const crearCita = async (req, res) => {
     const { medico_id, fecha, hora, motivo } = req.body;
     const paciente_id = req.usuario?.id;
 
     if (!medico_id || !paciente_id || !fecha || !hora || !motivo || !String(motivo).trim()) {
-        return res.redirect('/patientPanel');
+        return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id || '')}&error=datos_incompletos`);
     }
 
     const horaNormalizada = String(hora).substring(0, 5);
     const llaveMedico = `medico_${medico_id}_${fecha}_${horaNormalizada}`;
     const llavePaciente = `paciente_${paciente_id}_${fecha}_${horaNormalizada}`;
 
-    // Si ya hay una petición idéntica ejecutándose en este instante, ignoramos la duplicada
     if (solicitudesEnProceso.has(llaveMedico) || solicitudesEnProceso.has(llavePaciente)) {
         return res.redirect('/patientPanel');
     }
@@ -210,7 +206,7 @@ const crearCita = async (req, res) => {
             Usuario.findByPk(paciente_id)
         ]);
 
-        if (!cuentaActiva(medico) || !cuentaActiva(paciente) || !fecha || !hora || !motivo || !String(motivo).trim()) {
+        if (!cuentaActiva(medico) || !cuentaActiva(paciente)) {
             return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id || '')}&error=datos_incompletos`);
         }
 
@@ -251,6 +247,9 @@ const crearCita = async (req, res) => {
         console.error('Error detallado al crear la cita:', error);
         const medicoId = req.body?.medico_id ? encodeURIComponent(req.body.medico_id) : '';
         return res.redirect(`/paciente/agendar?medicoId=${medicoId}&error=error_servidor`);
+    } finally {
+        solicitudesEnProceso.delete(llaveMedico);
+        solicitudesEnProceso.delete(llavePaciente);
     }
 };
 
@@ -268,7 +267,10 @@ const obtenerDecisionCorreo = async (req, res) => {
                 token_decision_expira: { [Op.gt]: new Date() },
                 estado: 'pendiente'
             },
-            include: [{ model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional', 'estado_cuenta'] }, { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email', 'estado_cuenta'] }]
+            include: [
+                { model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad', 'tarjeta_profesional', 'estado_cuenta'] },
+                { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento', 'fecha_nacimiento', 'telefono', 'telefono_emergencia', 'email', 'estado_cuenta'] }
+            ]
         });
 
         if (!cita || !cuentaActiva(cita.medico) || !cuentaActiva(cita.paciente)) {
