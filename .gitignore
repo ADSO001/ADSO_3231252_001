@@ -1,2 +1,5 @@
 /node_modules/
 /.env
+
+#archivos del sistema de macOS (solo aplica para Mac):
+.DS_Store
