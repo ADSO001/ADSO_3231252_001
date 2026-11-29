@@ -8,7 +8,6 @@ import medicalRouter from "./routes/medicalRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import citaRouter from "./routes/citaRoutes.js";
 import historiaClinicaRouter from "./routes/historiaClinicaRoutes.js";
-
 import perfilRouter from "./routes/perfilRoutes.js";
 
 const app = express();
@@ -39,7 +38,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
-// Inyectar sesionSync.js automáticamente en todas las vistas renderizadas
+// Inyectar sesionSync.js y cabeceras anti-caché en vistas autenticadas
 app.use((req, res, next) => {
   const renderOriginal = res.render.bind(res);
 
@@ -49,13 +48,23 @@ app.use((req, res, next) => {
       opciones = {};
     }
 
+    const autenticado = Boolean(req.usuario);
+
+    if (autenticado) {
+      res.set({
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, private",
+        "Pragma": "no-cache",
+        "Expires": "0",
+        "Surrogate-Control": "no-store"
+      });
+    }
+
     renderOriginal(vista, opciones, (err, html) => {
       if (err) {
         if (callback) return callback(err);
         return next(err);
       }
 
-      const autenticado = Boolean(req.usuario);
       const scriptTag = `<script src="/js/sesionSync.js" data-autenticado="${autenticado}"></script>`;
 
       const htmlFinal = typeof html === "string" && html.includes("</body>")

@@ -9,7 +9,12 @@ const COOKIE_OPCIONES = {
 };
 
 const protegerRuta = async (req, res, next) => {
-    res.set?.("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.set?.({
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, private",
+        "Pragma": "no-cache",
+        "Expires": "0",
+        "Surrogate-Control": "no-store"
+    });
 
     const token = req.cookies._token;
 
