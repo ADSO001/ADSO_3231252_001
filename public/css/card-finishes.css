@@ -1,0 +1,7 @@
+/* Acabados de tarjetas: solo radio y sombra, sin cambios de distribución. */
+:is(div,section,article,form)[class~="bg-white"][class~="border"][class*="rounded-"]:not([class*="rounded-full"]):not([class*="items-center"][class*="gap-"][class*="px-"]),
+:is(div,section,article)[class~="bg-white"][class*="shadow-2xl"][class*="rounded-"],
+.decision-card,.metrica-card,.seccion-agenda,.solicitud-card,.cita-card,.historia-card,.patient-metric-card,.patient-section,.doctor-card,.patient-appointment-card,.patient-history-card,.patient-modal-panel,.cita-item,.tarjeta-medico,.paciente-item {
+  border-radius: 18px !important;
+  box-shadow: 0 3px 12px rgba(15,23,42,.065) !important;
+}

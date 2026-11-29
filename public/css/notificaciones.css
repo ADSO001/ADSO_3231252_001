@@ -142,3 +142,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sigcmi-notificacion, .sigcmi-confirmacion, .sigcmi-confirmacion__dialogo { transition: none; }
 }
+.sigcmi-confirmacion__icono svg {width:24px;height:24px;}

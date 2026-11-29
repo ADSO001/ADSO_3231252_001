@@ -1,0 +1,25 @@
+body.sig-menu-open { overflow:hidden; }
+.sig-admin-main { min-width:0; flex:1 1 0%; }
+.sig-admin-top { position:sticky; top:0; z-index:90; display:flex; align-items:center; gap:12px; padding:12px clamp(16px,3vw,28px); background:rgba(255,255,255,.95); border-bottom:1px solid #e5e7eb; backdrop-filter:blur(14px); color:#111827; }
+.sig-admin-top__brand { display:flex; align-items:center; gap:9px; }
+.sig-admin-top__brand img { width:38px; height:38px; object-fit:contain; }
+.sig-admin-top__brand strong { font-size:17px; letter-spacing:.035em; }
+.sig-menu-toggle { display:inline-flex; align-items:center; justify-content:center; width:46px; height:46px; flex-shrink:0; border:1px solid #e5e7eb; border-radius:16px; background:#f5f5f5; color:#111827; cursor:pointer; }
+.sig-menu-toggle:hover { background:#eee; }
+.sig-menu-toggle svg { width:21px; height:21px; }
+.sig-menu-toggle:focus-visible { outline:2px solid #64748b; outline-offset:3px; }
+.sig-admin-sidebar.sig-drawer-ready { position:fixed !important; inset:0 auto 0 0; width:min(320px,90vw) !important; height:100dvh !important; z-index:100; overflow-y:auto; background:#fff; box-shadow:0 16px 48px #0f172a33; transform:translateX(-105%); visibility:hidden; transition:transform .28s cubic-bezier(.22,.8,.25,1),visibility 0s linear .28s; }
+.sig-admin-sidebar.sig-drawer-open { transform:translateX(0); visibility:visible; transition-delay:0s; }
+.sig-menu-backdrop { position:fixed; inset:0; width:100%; z-index:99; background:#0f172a66; border:0; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .28s ease,visibility 0s linear .28s; }
+.sig-menu-backdrop.sig-drawer-open { opacity:1; visibility:visible; pointer-events:auto; transition-delay:0s; }
+
+.sig-admin-sidebar nav a { transition:transform .18s,box-shadow .18s; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) { .sig-admin-sidebar nav a:hover {transform:translateY(-2px);box-shadow:0 6px 16px #0f172a17;} }
+@media(prefers-reduced-motion:reduce) { .sig-admin-sidebar.sig-drawer-ready,.sig-menu-backdrop {transition:none;} }
+
+/* Icono libre, sin recuadro; conserva el espacio y el foco de teclado. */
+.sig-menu-toggle { background:transparent; border-color:transparent; border-radius:0; box-shadow:none; }
+.sig-menu-toggle:hover { background:transparent; }
+
+/* Encabezado original del panel, sin espacio reservado para el cierre. */
+.sig-admin-sidebar.sig-drawer-ready > :first-child { flex-shrink:0; }

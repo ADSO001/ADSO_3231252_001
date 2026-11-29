@@ -18,18 +18,27 @@ const formularioRegistroMedico = (req, res) => {
 };
 
 const registrarMedico = async (req, res) => {
-    console.log("BODY RECIBIDO:", req.body);
-    console.log("ARCHIVOS RECIBIDOS:", req.files);
-
     await check('nombre').notEmpty().withMessage('El nombre es obligatorio').run(req);
     await check('apellido').notEmpty().withMessage('El apellido es obligatorio').run(req);
     await check('tipo_documento').notEmpty().withMessage('Selecciona el tipo de documento').run(req);
     await check('numero_documento').notEmpty().withMessage('El número de documento es obligatorio').run(req);
+    await check('confirmar_documento')
+        .trim()
+        .notEmpty().withMessage('Debes confirmar tu número de documento')
+        .custom((value, { req }) => value === (req.body.numero_documento || '').trim())
+        .withMessage('Los números de documento no coinciden')
+        .run(req);
     await check('genero').notEmpty().withMessage('Selecciona tu género').run(req);
     await check('telefono').notEmpty().withMessage('El teléfono es obligatorio').run(req);
     await check('direccion').notEmpty().withMessage('La dirección es obligatoria').run(req);
     await check('email').isEmail().withMessage('Ingresa un correo electrónico válido').run(req);
-    await check('password').isLength({ min: 8 }).withMessage('La contraseña debe tener al menos 8 caracteres').run(req);
+    await check('password')
+        .isLength({ min: 8, max: 72 }).withMessage('La contraseña debe tener entre 8 y 72 caracteres')
+        .matches(/[a-z]/).withMessage('La contraseña debe incluir al menos una letra minúscula')
+        .matches(/[A-Z]/).withMessage('La contraseña debe incluir al menos una letra mayúscula')
+        .matches(/\d/).withMessage('La contraseña debe incluir al menos un número')
+        .matches(/[^A-Za-z0-9\s]/).withMessage('La contraseña debe incluir al menos un carácter especial')
+        .run(req);
     await check('repetir_password').equals(req.body.password).withMessage('Las contraseñas no coinciden').run(req);
     await check('especialidad').notEmpty().withMessage('Selecciona tu especialidad').run(req);
     await check('tarjeta_profesional').notEmpty().withMessage('La tarjeta profesional es obligatoria').run(req);
@@ -75,6 +84,31 @@ const registrarMedico = async (req, res) => {
         });
     }
 
+    let horariosDetalleParsed = null;
+    if (req.body.horarios_detalle) {
+        try {
+            horariosDetalleParsed = typeof req.body.horarios_detalle === 'string'
+                ? JSON.parse(req.body.horarios_detalle)
+                : req.body.horarios_detalle;
+        } catch {
+            horariosDetalleParsed = null;
+        }
+    }
+
+    const diasActivos = horariosDetalleParsed
+        ? Object.values(horariosDetalleParsed).filter(d => d && d.activo && d.inicio && d.fin && d.fin > d.inicio)
+        : [];
+
+    if (!horariosDetalleParsed || diasActivos.length === 0) {
+        eliminarArchivosSiExisten();
+        return res.render('medicalRegistration', {
+            pagina: 'Registro de Médico - SIGCMI',
+            csrfToken: obtenerCsrfToken(req),
+            errores: [{ msg: 'Debes configurar al menos un día y rango horario válido de atención' }],
+            usuario: req.body
+        });
+    }
+
     const { 
         nombre, apellido, tipo_documento, numero_documento, 
         genero, telefono, direccion, email, password, 
@@ -99,11 +133,13 @@ const registrarMedico = async (req, res) => {
             genero, telefono, direccion, email, password, 
             rol: 'medico', estado_aprobacion: 'pendiente', confirmado: true, 
             especialidad, tarjeta_profesional, experiencia, precio_consulta, 
-            horarios, documento_verificacion: documentoVerificacion, foto: fotoPerfil
+            horarios, horarios_detalle: horariosDetalleParsed,
+            documento_verificacion: documentoVerificacion, foto: fotoPerfil
         });
 
         return res.render('templates/mensaje', {
             pagina: 'Registro Exitoso',
+            tipoMensaje: 'medico',
             mensaje: 'Tu solicitud ha sido enviada con éxito. Un administrador revisará tu documentación antes de activar tu cuenta.'
         });
 
@@ -139,22 +175,18 @@ const medicalPanel = async (req, res) => {
             order: [['fecha', 'ASC'], ['hora', 'ASC']]
         });
 
-        // El médico consulta las historias de los pacientes con quienes tiene
-        // una cita activa o ya atendida, no solamente las que él mismo creó.
         const pacientesRelacionados = [...new Set(
-            citas.filter(cita => cita.estado !== 'cancelada').map(cita => cita.paciente_id)
+            citas.filter(cita => cita.estado !== 'cancelada' && cita.paciente_id != null).map(cita => cita.paciente_id)
         )];
-        const historiasClinicas = pacientesRelacionados.length
-            ? await HistoriaClinica.findAll({
-                where: { paciente_id: { [Op.in]: pacientesRelacionados } },
+        const historiasClinicas = await HistoriaClinica.findAll({
+                where: { [Op.or]: [{ medico_id: req.usuario.id }, { paciente_id: { [Op.in]: pacientesRelacionados } }] },
                 include: [
                     { model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido', 'tipo_documento', 'numero_documento'] },
                     { model: Usuario, as: 'medico', attributes: ['nombre', 'apellido', 'especialidad'] },
                     { model: Cita, as: 'cita', attributes: ['id', 'fecha', 'hora', 'motivo'] }
                 ],
                 order: [['fecha_elaboracion', 'DESC']]
-            })
-            : [];
+            });
 
         const citasHoy = citas.filter(cita => cita.fecha === fechaHoyString && cita.estado !== 'completada');
         const proximasCitas = citas.filter(cita => cita.fecha > fechaHoyString && cita.estado !== 'completada');
@@ -166,7 +198,6 @@ const medicalPanel = async (req, res) => {
 
         res.render("medicalPanel", {
             tituloPagina: "Panel del Médico",
-          
             csrfToken: typeof req.csrfToken === 'function' ? req.csrfToken() : (req.body && req.body._csrf ? req.body._csrf : ''), 
             medico: req.usuario,
             citasHoy,
@@ -191,7 +222,6 @@ const medicalPanel = async (req, res) => {
         });
     }
 };
-
 
 const formatLocal = (d) => {
     const year = d.getFullYear();
@@ -221,20 +251,20 @@ const obtenerDiasSemana = (fechaReferencia) => {
     return dias;
 };
 
-
 const miAgendaSemanal = async (req, res) => {
     try {
         const medicoId = req.usuario.id; 
         const { fecha } = req.query;
         const diasSemana = obtenerDiasSemana(fecha);
 
-       
         const citasMedico = await Cita.findAll({
-            where: { medico_id: medicoId, estado: 'pendiente' },
+            where: {
+                medico_id: medicoId,
+                estado: { [Op.in]: ['pendiente', 'confirmada'] }
+            },
             include: [{ model: Usuario, as: 'paciente', attributes: ['nombre', 'apellido'] }]
         });
 
-      
         const fechaActualObj = new Date(`${diasSemana[0].fechaISO}T12:00:00`);
         const semAnterior = new Date(fechaActualObj); 
         semAnterior.setDate(semAnterior.getDate() - 7);
@@ -254,6 +284,7 @@ const miAgendaSemanal = async (req, res) => {
         res.redirect("medicalPanel"); 
     }
 };
+
 export {
     formularioMedico,
     medicalPanel,

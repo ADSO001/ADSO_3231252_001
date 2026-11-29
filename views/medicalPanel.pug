@@ -5,6 +5,7 @@ html(lang="es")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Panel Médico
     link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
     link(rel="stylesheet" href="/css/notificaciones.css")
     link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
     link(rel="icon", href="icono.png", type="image/png")
@@ -12,11 +13,35 @@ html(lang="es")
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #1f2937; min-height: 100vh; }
       body.doctor-body { background: #f4f6f9; }
       .doctor-header { min-height: 88px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dce2e9; }
-      .doctor-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; }
+      .doctor-header-left { display: flex; align-items: center; min-width: 0; }
+      .doctor-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; flex-shrink: 0; }
+      .doctor-badge { border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 15px; margin-left: 20px; min-width: 0; }
+      .doctor-header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
       .header-btn-secondary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s, border-color .2s; }
       .header-btn-secondary:hover { background: #eef2f6; border-color: #94a3b8; }
       .header-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: none; background: #172033; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .2s, background-color .2s; }
       .header-btn-primary:hover { background: #24304a; }
+
+      /* Botón hamburguesa y cajón móvil (ocultos en escritorio) */
+      .mobile-menu-btn { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #172033; font-size: 18px; cursor: pointer; flex-shrink: 0; margin-left: 12px; transition: background-color .2s; }
+      .mobile-menu-btn:hover { background: #eef2f6; }
+
+      .mobile-menu-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60; justify-content: flex-end; }
+      .mobile-menu-overlay.is-open { display: flex; }
+      .mobile-drawer { width: min(310px, 85vw); height: 100%; background: #fff; padding: 20px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14); overflow-y: auto; box-sizing: border-box; }
+      .mobile-drawer-top { display: flex; flex-direction: column; gap: 16px; }
+      .mobile-drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+      .mobile-drawer-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 20px; line-height: 1; cursor: pointer; }
+      .mobile-drawer-doctor { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+      .mobile-drawer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 0 0 8px; }
+      .mobile-drawer-nav { display: flex; flex-direction: column; gap: 8px; }
+      .mobile-nav-item { width: 100%; min-height: 42px; padding: 0 14px; border: 1px solid #dce2e9; border-radius: 9999px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: background-color .2s, border-color .2s; }
+      .mobile-nav-item:hover { background: #f1f5f9; }
+      .mobile-nav-item.is-active { background: #e2e8f0; border-color: #cbd5e1; color: #111827; font-weight: 600; }
+      .mobile-drawer-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+      .mobile-drawer-actions a { width: 100%; }
+      .mobile-drawer-actions .header-btn-secondary,
+      .mobile-drawer-actions .header-btn-primary { width: 100%; height: 42px; justify-content: center; font-size: 14px; box-sizing: border-box; }
 
       .panel-main { width: calc(100% - 48px); max-width: 1540px; margin: 0 auto; padding: 28px 0 42px; }
       .metricas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
@@ -120,16 +145,22 @@ html(lang="es")
       @media (max-width: 900px) {
         .panel-main { width: calc(100% - 32px); }
         .solicitud-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-        .solicitud-acciones { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .solicitud-acciones { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .cita-card, .historia-card { flex-direction: column; align-items: flex-start; gap: 18px; }
         .cita-acciones, .historia-acciones { width: 100%; }
       }
+      @media (max-width: 768px) {
+        .doctor-header { padding: 10px 14px; min-height: 76px; }
+        .doctor-header-logo { width: 72px; height: 60px; padding-right: 8px; margin-right: 8px; }
+        .doctor-badge { margin-left: 4px; padding: 5px 10px; }
+        .doctor-badge p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .doctor-header-actions { display: none; }
+        .mobile-menu-btn { display: inline-flex; }
+        .doctor-tabs { display: none; }
+      }
       @media (max-width: 639px) {
-        .doctor-header { padding: 10px 14px; }
-        .doctor-header-logo { width: 76px; height: 64px; }
         .panel-main { width: calc(100% - 24px); padding-top: 18px; }
         .metricas-grid { grid-template-columns: 1fr; gap: 12px; margin-bottom: 18px; }
-        .doctor-tabs { flex-direction: column; gap: 8px; margin-bottom: 16px; }
         .seccion-agenda { padding: 19px 15px; margin-bottom: 17px; }
         .solicitudes-heading { align-items: flex-start; flex-direction: column; }
         .solicitud-card, .cita-card, .historia-card { padding: 18px 15px; }
@@ -141,13 +172,22 @@ html(lang="es")
 
   body.doctor-body(class="m-0 p-0 box-border text-gray-800")
     header.doctor-header(class="flex items-center justify-between")
-      div(class="flex items-center")
+      div.doctor-header-left
         img.doctor-header-logo(src="img/logo.png", alt="logo")
-        div(class="border border-gray-300 rounded-[8px] px-[15px] py-[5px] ml-[20px]")
+        div.doctor-badge
           p#nombreMedico(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
           p#especialidadMedico(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
 
-      div(class="flex items-center gap-[10px] ml-auto")
+      div.doctor-header-actions
+        a.header-btn-secondary(href="/mi-perfil")
+          i(class="fa-solid fa-user-pen")
+          | Mi perfil
+
+        a(href="/help", class="no-underline")
+          button(type="button", class="header-btn-secondary")
+            i(class="fa-solid fa-circle-question text-gray-500")
+            | Ayuda
+
         a(href="/medico/mi-agenda", class="no-underline")
           button(type="button", class="header-btn-secondary")
             i(class="fa-solid fa-calendar-days text-gray-500")
@@ -157,6 +197,66 @@ html(lang="es")
           button#logout(type="button", class="header-btn-primary")
             i(class="fa-solid fa-right-from-bracket")
             | Cerrar sesión
+      button#btnMobileMenu.mobile-menu-btn(type="button", aria-label="Abrir menú", aria-expanded="false", onclick="abrirMenuMovil()")
+        i(class="fa-solid fa-bars")
+
+    //- MENÚ HAMBURGUESA (SOLO MÓVIL)
+    div#mobileMenuOverlay.mobile-menu-overlay(onclick="if (event.target === this) cerrarMenuMovil()")
+      aside.mobile-drawer(aria-label="Menú de navegación")
+        div.mobile-drawer-top
+          div.mobile-drawer-header
+            span(class="text-[16px] font-bold text-gray-900") Menú
+            button.mobile-drawer-close(type="button", aria-label="Cerrar menú", onclick="cerrarMenuMovil()") &times;
+
+          div.mobile-drawer-doctor
+            p(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
+            p(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
+
+          div
+            p.mobile-drawer-label Secciones
+            nav.mobile-drawer-nav
+              button#mobileTabSolicitudes.mobile-nav-item.is-active(type="button", onclick="seleccionarPestanaMovil('solicitudes')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-inbox")
+                  | Solicitudes de citas
+                span.tab-counter= solicitudesPendientes ? solicitudesPendientes.length : 0
+
+              button#mobileTabHoy.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('hoy')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-calendar-day")
+                  | Agenda de hoy
+
+              button#mobileTabProximas.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('proximas')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-clock")
+                  | Próximas citas
+
+              button#mobileTabHistorial.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('historial')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-folder")
+                  | Historias clínicas
+
+        div.mobile-drawer-actions
+          a.header-btn-secondary(href="/mi-perfil")
+            i(class="fa-solid fa-user-pen")
+            | Mi perfil
+          a(href="/medico/mi-agenda", class="no-underline")
+            button(type="button", class="header-btn-secondary")
+              i(class="fa-solid fa-calendar-days text-gray-500")
+              | Mi Agenda
+        
+
+          a(href="/help", class="no-underline")
+            button(type="button", class="header-btn-secondary")
+              i(class="fa-solid fa-circle-question text-gray-500")
+              | Ayuda
+
+          a(href="/cerrar-sesion", class="no-underline")
+            button(type="button", class="header-btn-primary")
+              i(class="fa-solid fa-right-from-bracket")
+              | Cerrar sesión
+
+          
 
     main.panel-main
       input#csrfToken(type="hidden", value=csrfToken)
@@ -180,7 +280,7 @@ html(lang="es")
           p#ConTotal.metric-value= totalCitas || 0
           p.metric-caption Registros en el sistema
 
-      //- BARRA DE PESTAÑAS (Solicitudes de citas es la primera)
+      //- BARRA DE PESTAÑAS (ESCRITORIO)
       section.doctor-tabs
         button#tabSolicitudes.doctor-tab.is-active(onclick="cambiarPestana('solicitudes')")
           span(class="flex items-center gap-[8px]")
@@ -217,7 +317,7 @@ html(lang="es")
               article.solicitud-card
                 div.solicitud-info
                   div.solicitud-titulo
-                    span(class="font-bold text-[15px] text-gray-900")= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                    span(class="font-bold text-[15px] text-gray-900")= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     span.status-badge.status-pendiente Pendiente
                   div.solicitud-detalles
                     p.solicitud-detalle
@@ -231,7 +331,7 @@ html(lang="es")
                       | #{cita.especialidad}
                     p.solicitud-detalle
                       i(class="fa-regular fa-envelope")
-                      | #{cita.paciente.email}
+                      | #{(cita.paciente || {}).email || "No disponible"}
                   p.solicitud-motivo= cita.motivo
                 div.solicitud-acciones
                   form(action=`/medico/citas/${cita.id}/estado` method="POST" class="w-full" onsubmit="return decidirSolicitud(event, this, 'confirmada')")
@@ -273,7 +373,7 @@ html(lang="es")
                   div.cita-detalles
                     div.cita-fila
                       span.cita-label Paciente:
-                      span.cita-valor= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     if cita.especialidad
                       div.cita-fila
                         span.cita-label Especialidad:
@@ -283,7 +383,7 @@ html(lang="es")
                       span.cita-valor-secundario= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
-                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${cita.paciente.nombre} ${cita.paciente.apellido}')` class="btn-action-dark") Atender Paciente
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -321,7 +421,7 @@ html(lang="es")
                   div.cita-detalles
                     div.cita-fila
                       span.cita-label Paciente:
-                      span.cita-valor= `${cita.paciente.nombre} ${cita.paciente.apellido}`
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
                     if cita.especialidad
                       div.cita-fila
                         span.cita-label Especialidad:
@@ -331,7 +431,7 @@ html(lang="es")
                       span.cita-valor-secundario= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
-                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${cita.paciente.nombre} ${cita.paciente.apellido}')` class="btn-action-dark") Atender Paciente
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -352,7 +452,7 @@ html(lang="es")
               div.historia-card
                 div.historia-info
                   p(class="text-[11px] uppercase font-bold tracking-wide text-gray-500 m-0")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
-                  h3(class="text-[15px] font-bold text-gray-900 m-0")= `${historia.paciente.nombre} ${historia.paciente.apellido}`
+                  h3(class="text-[15px] font-bold text-gray-900 m-0")= `${(historia.paciente || historia.paciente_archivado || {}).nombre || "Paciente"} ${(historia.paciente || historia.paciente_archivado || {}).apellido || ""}`
                   p(class="text-[13px] text-gray-600 m-0")= `Motivo: ${historia.motivo}`
                   p(class="text-[13px] text-gray-600 m-0")= `Diagnóstico: ${historia.diagnostico_principal || 'No registrado'} · CIE-10: ${historia.codigo_cie10 || 'No registrado'}`
                   if historia.medico
@@ -619,6 +719,41 @@ html(lang="es")
             button(type="submit", class="btn-pastel-blue flex-none px-[20px] text-[13px]") Reprogramar
 
     script.
+      function abrirMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.add('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function cerrarMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.remove('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+
+      function seleccionarPestanaMovil(pestana) {
+        cambiarPestana(pestana);
+        cerrarMenuMovil();
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          cerrarMenuMovil();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+          cerrarMenuMovil();
+        }
+      });
+
       async function decidirSolicitud(event, formulario, decision) {
         event.preventDefault();
         const esConfirmacion = decision === 'confirmada';
@@ -669,28 +804,36 @@ html(lang="es")
         const tabProximas = document.getElementById('tabProximas');
         const tabHistorial = document.getElementById('tabHistorial');
 
+        const mobileTabSolicitudes = document.getElementById('mobileTabSolicitudes');
+        const mobileTabHoy = document.getElementById('mobileTabHoy');
+        const mobileTabProximas = document.getElementById('mobileTabProximas');
+        const mobileTabHistorial = document.getElementById('mobileTabHistorial');
+
         seccionSolicitudes.classList.add('hidden');
         seccionHoy.classList.add('hidden');
         seccionProximas.classList.add('hidden');
         seccionHistorial.classList.add('hidden');
 
-        tabSolicitudes.classList.remove('is-active');
-        tabHoy.classList.remove('is-active');
-        tabProximas.classList.remove('is-active');
-        tabHistorial.classList.remove('is-active');
+        [tabSolicitudes, tabHoy, tabProximas, tabHistorial, mobileTabSolicitudes, mobileTabHoy, mobileTabProximas, mobileTabHistorial].forEach((el) => {
+          if (el) el.classList.remove('is-active');
+        });
 
         if (pestana === 'solicitudes') {
           seccionSolicitudes.classList.remove('hidden');
-          tabSolicitudes.classList.add('is-active');
+          if (tabSolicitudes) tabSolicitudes.classList.add('is-active');
+          if (mobileTabSolicitudes) mobileTabSolicitudes.classList.add('is-active');
         } else if (pestana === 'hoy') {
           seccionHoy.classList.remove('hidden');
-          tabHoy.classList.add('is-active');
+          if (tabHoy) tabHoy.classList.add('is-active');
+          if (mobileTabHoy) mobileTabHoy.classList.add('is-active');
         } else if (pestana === 'proximas') {
           seccionProximas.classList.remove('hidden');
-          tabProximas.classList.add('is-active');
+          if (tabProximas) tabProximas.classList.add('is-active');
+          if (mobileTabProximas) mobileTabProximas.classList.add('is-active');
         } else {
           seccionHistorial.classList.remove('hidden');
-          tabHistorial.classList.add('is-active');
+          if (tabHistorial) tabHistorial.classList.add('is-active');
+          if (mobileTabHistorial) mobileTabHistorial.classList.add('is-active');
         }
       }
 

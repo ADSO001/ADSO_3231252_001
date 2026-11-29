@@ -4,19 +4,27 @@ dns.setDefaultResultOrder("ipv4first");
 net.setDefaultAutoSelectFamily(false);
 
 import app from "./app.js";
+import { readFile } from "node:fs/promises";
 import db from "./config/db.js";
 import './models/index.js';
-import { iniciarRecordatoriosAutomaticos } from "./helpers/cronRecordatorios.js";
+import { iniciarLimpiezaAutomaticaCuentas } from "./helpers/limpiarCuentasNoConfirmadas.js";
 
 const port = process.env.PORT || 3000;
 
 if (process.env.NODE_ENV !== 'test') {
   try {
     await db.authenticate();
-    await db.sync({ alter: true });
+    // Crear tablas nuevas sin alterar las existentes; aplicar migraciones explícitas.
+    await db.sync();
+    await db.transaction(async transaction => {
+      for (const archivo of ['20261128_estado_cuenta.sql', '20261128_conservar_historial.sql']) {
+        const sql = await readFile(new URL(`./database/migrations/${archivo}`, import.meta.url), 'utf8');
+        await db.query(sql.replace(/^BEGIN;\s*$/m, '').replace(/^COMMIT;\s*$/m, ''), { transaction });
+      }
+    });
     console.log("La conexión a la BD es exitosa");
 
-    iniciarRecordatoriosAutomaticos();
+    iniciarLimpiezaAutomaticaCuentas();
 
     app.listen(port, () => {
       console.log(`Servidor funcionando en el puerto ${port}`);

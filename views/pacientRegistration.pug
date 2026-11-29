@@ -5,6 +5,9 @@ html(lang="es")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title Crear Cuenta Paciente - SIGCMI
     link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
+    link(rel="stylesheet" href="/css/password-strength.css")
+    script(src="/js/password-strength.js" defer)
     link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -69,19 +72,19 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Nombre
-              input(type="text", name="nombre", placeholder="Ingrese su nombre", value=usuario ? usuario.nombre : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="nombre", maxlength="60", placeholder="Ingrese su nombre", value=usuario ? usuario.nombre : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Apellido
-              input(type="text", name="apellido", placeholder="Ingrese su apellido", value=usuario ? usuario.apellido : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="apellido", maxlength="60", placeholder="Ingrese su apellido", value=usuario ? usuario.apellido : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Email
-              input(type="email", name="email", placeholder="Ingrese su correo electrónico", value=usuario ? usuario.email : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="email", name="email", maxlength="254", placeholder="Ingrese su correo electrónico", value=usuario ? usuario.email : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de teléfono
-              input(type="text", name="telefono", placeholder="Teléfono", value=usuario ? usuario.telefono : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="telefono", maxlength="20", placeholder="Teléfono", value=usuario ? usuario.telefono : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Fecha de nacimiento
@@ -89,12 +92,12 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Contraseña
-              input(type="password", name="password", placeholder="Mínimo 6 caracteres", class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="password", name="password", maxlength="72", placeholder="Mínimo 6 caracteres", class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
               p(class="text-[11px] text-[#999] mt-[6px] m-0") Mínimo 6 caracteres.
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar contraseña
-              input(type="password", name="repeat_password", placeholder="Repite tu contraseña", class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="password", name="repeat_password", maxlength="72", placeholder="Repite tu contraseña", class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Género
@@ -117,15 +120,19 @@ html(lang="es")
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de documento
-              input(type="text", name="numero_documento", placeholder="Número", value=usuario ? usuario.numero_documento : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="numero_documento", maxlength="20", placeholder="Número", value=usuario ? usuario.numero_documento : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+
+            div
+              p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Confirmar número de documento
+              input(type="text", name="confirmar_documento", maxlength="20", placeholder="Número", value=usuario ? usuario.numero_documento : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Dirección
-              input(type="text", name="direccion", placeholder="Ingrese su dirección", value=usuario ? usuario.direccion : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="direccion", maxlength="150", placeholder="Ingrese su dirección", value=usuario ? usuario.direccion : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de teléfono de emergencia
-              input(type="text", name="telefono_emergencia", placeholder="Teléfono de contacto", value=usuario ? usuario.telefono_emergencia : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input(type="text", name="telefono_emergencia", maxlength="20", placeholder="Teléfono de contacto", value=usuario ? usuario.telefono_emergencia : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
           //- Botón de Envío Real (type="submit")
           div(class="mt-[30px] pb-[20px]")

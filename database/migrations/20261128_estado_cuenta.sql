@@ -1,0 +1,1 @@
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS estado_cuenta VARCHAR(255) NOT NULL DEFAULT 'activa';

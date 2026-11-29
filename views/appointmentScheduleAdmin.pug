@@ -1,10 +1,13 @@
 doctype html
 html(lang="es")
   head
+    link(rel="stylesheet" href="/css/admin-drawer.css")
+    script(src="/js/admin-drawer.js" defer)
     meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Agenda de Citas
     link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
     //- Lucide Icons (CDN)
     script(src="https://unpkg.com/lucide@latest")
     style.
@@ -14,7 +17,7 @@ html(lang="es")
     div(class="flex flex-col md:flex-row min-h-screen")
       
       //- BARRA LATERAL (SIDEBAR)
-      aside(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
+      aside.sig-admin-sidebar(class="w-full md:w-[260px] bg-white border-r border-gray-200 flex flex-col shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto")
         div(class="p-[20px] flex items-center gap-[10px] border-b border-gray-200")
           div(class="w-[60px] h-[60px] max-w-[60px] max-h-[60px]")
             img(src="img/logo.png", alt="logo", class="w-full h-full object-contain")
@@ -45,6 +48,10 @@ html(lang="es")
             i(data-lucide="clock", class="w-[20px] h-[20px]")
             | Horarios
 
+
+          a(href="/admin/configuracion", class="flex items-center gap-[10px] px-[15px] py-[8px] text-[#555555] rounded-[10px] text-[14px] font-bold bg-[#f5f5f5] hover:bg-[#e8e8e8] no-underline transition-colors")
+            i(data-lucide="settings", class="w-[20px] h-[20px]")
+            | Configuración
         div(class="p-[20px] border-t border-gray-200 flex flex-col gap-[15px]")
           div(class="flex items-center gap-[10px]")
             div(class="w-[35px] h-[35px] rounded-full bg-black text-white flex items-center justify-center")
@@ -59,7 +66,7 @@ html(lang="es")
               | Cerrar sesión
 
       //- CONTENIDO PRINCIPAL
-      main(class="flex-1 p-[30px] bg-[#fafafa]")
+      main.sig-admin-main(class="flex-1 p-[30px] bg-[#fafafa]")
         
         //- ENCABEZADO
         header(class="mb-[25px]")
@@ -91,13 +98,13 @@ html(lang="es")
                 - var fechaFormateada = fechaTexto.length === 3 ? `${fechaTexto[2]}/${fechaTexto[1]}/${fechaTexto[0]}` : cita.fecha;
                 - var estadoNormalizado = (cita.estado || '').toString().trim().toLowerCase();
                 - var estadoTexto = estadoNormalizado === 'pendiente' ? 'Pendiente' : estadoNormalizado === 'confirmada' ? 'Confirmada' : estadoNormalizado === 'completada' ? 'Completada' : 'Cancelada';
-                - var estadoStyle = estadoNormalizado === 'completada' ? 'background-color:#2563EB;color:white;' : estadoNormalizado === 'confirmada' ? 'background-color:#16A34A;color:white;' : estadoNormalizado === 'cancelada' ? 'background-color:#DC2626;color:white;' : 'background-color:#EAB308;color:white;';
+                - var estadoStyle = estadoNormalizado === 'completada' ? 'background-color:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;' : estadoNormalizado === 'confirmada' ? 'background-color:#dcfce7;color:#15803d;border:1px solid #bbf7d0;' : estadoNormalizado === 'cancelada' || estadoNormalizado === 'inasistencia' ? 'background-color:#fee2e2;color:#b91c1c;border:1px solid #fecaca;' : 'background-color:#fef3c7;color:#b45309;border:1px solid #fde68a;';
                 div.cita-item(class="border border-gray-200 rounded-[10px] p-[20px]", data-estado=cita.estado, data-busqueda=((cita.paciente ? cita.paciente.nombre + ' ' + cita.paciente.apellido + ' ' + cita.paciente.email : '') + ' ' + (cita.medico ? cita.medico.nombre + ' ' + cita.medico.apellido : '') + ' ' + cita.motivo).toLowerCase())
                   div(class="flex flex-wrap justify-between items-center mb-[15px] gap-[10px]")
                     div(class="flex flex-wrap items-center gap-[15px]")
                       span(class="font-bold text-[15px]")= fechaFormateada
                       span(class="text-gray-600 text-[15px]")= String(cita.hora).substring(0, 5)
-                      span(class="px-[12px] py-[4px] rounded-[12px] text-[11px] font-bold" style=estadoStyle)= estadoTexto
+                      span(class="px-[12px] py-[4px] rounded-full text-[11px] font-bold" style=estadoStyle)= estadoTexto
                   div(class="flex flex-col md:flex-row justify-between gap-[20px]")
                     div(class="flex-1 min-w-[200px]")
                       p(class="mb-[6px] text-[14px]")

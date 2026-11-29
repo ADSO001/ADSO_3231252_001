@@ -1,0 +1,523 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        meta(name="viewport" content="width=device-width, initial-scale=1.0")
+        title SIGCMI - Centro de Ayuda
+        link(rel="stylesheet" href="/css/output.css")
+        link(rel="stylesheet" href="/css/card-finishes.css")
+        link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
+        link(rel="icon" href="/icono.png" type="image/png")
+        style.
+            *, *::before, *::after { box-sizing: border-box; }
+            html, body { max-width: 100%; overflow-x: hidden; }
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #1f2937; min-height: 100vh; margin: 0; }
+
+            .help-header { width: 100%; min-height: 88px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dce2e9; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+            .help-header-left { display: flex; align-items: center; flex: 1; min-width: 0; }
+            .help-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; flex-shrink: 0; }
+            .help-badge { border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 15px; margin-left: 16px; min-width: 0; overflow: hidden; }
+            .help-badge p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .help-back-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; background: #172033; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color .2s; flex-shrink: 0; }
+            .help-back-btn:hover { background: #24304a; }
+
+            .help-main { width: calc(100% - 48px); max-width: 1240px; margin: 0 auto; padding: 28px 0 48px; }
+
+            /* Hero + buscador */
+            .help-hero { background: #fff; border: 1px solid #dce2e9; border-radius: 14px; padding: 32px 28px; margin-bottom: 24px; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+            .help-role-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; margin-bottom: 10px; }
+            .pill-medico { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+            .pill-paciente { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+            .pill-general { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+            .help-search-wrap { position: relative; max-width: 640px; margin-top: 18px; }
+            .help-search-wrap i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 14px; }
+            .help-search-input { width: 100%; height: 46px; padding: 0 42px 0 42px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; font-size: 14px; color: #111827; outline: none; transition: border-color .2s, background-color .2s; }
+            .help-search-input:focus { border-color: #172033; background: #fff; }
+            .help-clear-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #64748b; font-size: 16px; cursor: pointer; display: none; }
+
+            /* Tarjetas de categorías rápidas */
+            .help-categories-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+            .help-cat-card { background: #fff; border: 1px solid #dce2e9; border-radius: 12px; padding: 18px; text-align: left; cursor: pointer; transition: transform .18s, border-color .18s, box-shadow .18s; box-shadow: 0 2px 5px rgba(15,23,42,.035); }
+            .help-cat-card:hover { transform: translateY(-2px); border-color: #94a3b8; box-shadow: 0 6px 14px rgba(15,23,42,.06); }
+            .help-cat-card.is-active { border-color: #172033; background: #f8fafc; }
+            .help-cat-icon { width: 38px; height: 38px; border-radius: 9px; background: #f1f5f9; color: #172033; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 12px; }
+            .help-cat-card.is-active .help-cat-icon { background: #172033; color: #fff; }
+
+            /* Secciones y acordeón FAQ */
+            .help-section { background: #fff; border: 1px solid #dce2e9; border-radius: 14px; padding: 24px 26px; margin-bottom: 22px; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+            .help-faq-list { display: flex; flex-direction: column; gap: 12px; }
+            .help-faq-item { border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; overflow: hidden; transition: border-color .2s; }
+            .help-faq-item[open] { border-color: #cbd5e1; background: #fcfcfd; }
+            .help-faq-summary { list-style: none; padding: 16px 18px; font-size: 14.5px; font-weight: 700; color: #111827; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; user-select: none; }
+            .help-faq-summary::-webkit-details-marker { display: none; }
+            .help-faq-summary i.chevron { color: #64748b; font-size: 12px; transition: transform .2s; flex-shrink: 0; }
+            .help-faq-item[open] .help-faq-summary i.chevron { transform: rotate(180deg); color: #172033; }
+            .help-faq-body { padding: 0 18px 18px; font-size: 13.5px; line-height: 1.65; color: #475569; border-top: 1px solid #f1f5f9; padding-top: 14px; }
+            .help-faq-body ol, .help-faq-body ul { margin: 8px 0 0; padding-left: 20px; }
+            .help-faq-body li { margin-bottom: 5px; }
+
+            .inline-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
+            .ib-green { background: #dcfce7; color: #15803d; }
+            .ib-amber { background: #fef3c7; color: #b45309; }
+            .ib-blue { background: #dbeafe; color: #1d4ed8; }
+            .ib-red { background: #fee2e2; color: #b91c1c; }
+
+            /* Guía rápida en 3 pasos */
+            .help-steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+            .help-step-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; background: #f8fafc; }
+            .help-step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 9999px; background: #172033; color: #fff; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+
+            /* Pie de soporte */
+            .help-support-card { background: #172033; color: #fff; border-radius: 14px; padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+            @media (max-width: 960px) {
+                .help-categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .help-steps-grid { grid-template-columns: minmax(0, 1fr); }
+            }
+            @media (max-width: 640px) {
+                .help-main { width: calc(100% - 24px); padding-top: 18px; }
+                .help-header { padding: 10px 14px; min-height: 74px; }
+                .help-header-logo { width: 64px; height: 54px; }
+                .help-badge { display: none; }
+                .help-categories-grid { grid-template-columns: minmax(0, 1fr); }
+                .help-hero, .help-section, .help-support-card { padding: 20px 16px; }
+            }
+
+    body
+        -
+            const rolActual = usuario ? usuario.rol : 'invitado';
+            const esMedico = rolActual === 'medico';
+            const esPaciente = rolActual === 'paciente';
+            const rutaVolver = esMedico ? '/medicalPanel' : (esPaciente ? '/patientPanel' : (rolActual === 'admin' ? '/adminPanel' : '/login'));
+            const textoVolver = esMedico ? 'Volver al Panel Médico' : (esPaciente ? 'Volver al Panel' : (rolActual === 'admin' ? 'Volver al Panel Admin' : 'Ir a Iniciar Sesión'));
+
+        //- CABECERA
+        header.help-header
+            div.help-header-left
+                img.help-header-logo(src="/img/logo.png", alt="Logo SIGCMI")
+                div
+                    h1(class="text-[18px] font-bold text-gray-900 m-0") Centro de Ayuda SIGCMI
+                    p(class="text-[12px] text-gray-500 m-0") Guías rápidas y preguntas frecuentes
+                if usuario
+                    div.help-badge
+                        p(class="text-[13px] font-bold text-gray-900 m-0")= `${usuario.nombre} ${usuario.apellido}`
+                        p(class="text-[11.5px] text-gray-500 m-0")= esMedico ? `Especialista · ${usuario.especialidad || 'Médico'}` : 'Portal del Paciente'
+
+            a.help-back-btn(href=rutaVolver)
+                i(class="fa-solid fa-arrow-left")
+                span= textoVolver
+
+        main.help-main
+            //- HERO Y BUSCADOR
+            section.help-hero
+                if esMedico
+                    span.help-role-pill.pill-medico
+                        i(class="fa-solid fa-user-doctor")
+                        | Guía para Especialistas Médicos
+                    h2(class="text-[22px] font-bold text-gray-900 m-0 mb-[6px]")= `Hola, Dr. ${usuario.nombre}. ¿En qué podemos ayudarte hoy?`
+                    p(class="text-[14px] text-gray-500 m-0") Encuentra instrucciones sobre tu agenda semanal, aprobación de solicitudes, consulta médica e historias clínicas.
+                else if esPaciente
+                    span.help-role-pill.pill-paciente
+                        i(class="fa-solid fa-hospital-user")
+                        | Guía para Pacientes
+                    h2(class="text-[22px] font-bold text-gray-900 m-0 mb-[6px]")= `Hola, ${usuario.nombre}. ¿Cómo podemos ayudarte?`
+                    p(class="text-[14px] text-gray-500 m-0") Aprende a agendar o reprogramar tus citas médicas, entender las reglas de anticipación y descargar tus historias clínicas.
+                else
+                    span.help-role-pill.pill-general
+                        i(class="fa-solid fa-circle-info")
+                        | Guía General del Sistema
+                    h2(class="text-[22px] font-bold text-gray-900 m-0 mb-[6px]") Centro de Ayuda y Soporte SIGCMI
+                    p(class="text-[14px] text-gray-500 m-0") Resuelve dudas sobre creación de cuenta, seguridad de contraseñas, aprobación de especialistas y acceso a los portales.
+
+                div.help-search-wrap
+                    i(class="fa-solid fa-magnifying-glass")
+                    input#helpSearchInput.help-search-input(type="text" placeholder="Buscar por palabra clave (ej. reprogramar, 12 horas, PDF, contraseña, horario)...")
+                    button#helpClearBtn.help-clear-btn(type="button" aria-label="Limpiar búsqueda") &times;
+
+            if esMedico
+                //- ==========================================
+                //- CONTENIDO PERSONALIZADO PARA MÉDICOS
+                //- ==========================================
+                div.help-categories-grid
+                    button.help-cat-card.is-active(type="button" data-cat="todas" onclick="filtrarCategoria('todas', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-layer-group")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Todas las guías
+                        p(class="text-[12px] text-gray-500 m-0") Ver todos los temas para especialistas
+
+                    button.help-cat-card(type="button" data-cat="solicitudes" onclick="filtrarCategoria('solicitudes', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-envelope-open-text")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Solicitudes de citas
+                        p(class="text-[12px] text-gray-500 m-0") Confirmar, rechazar o responder desde correo
+
+                    button.help-cat-card(type="button" data-cat="agenda" onclick="filtrarCategoria('agenda', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-calendar-week")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Agenda y horarios
+                        p(class="text-[12px] text-gray-500 m-0") Grilla semanal y reprogramaciones
+
+                    button.help-cat-card(type="button" data-cat="historia" onclick="filtrarCategoria('historia', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-file-medical")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Historia clínica
+                        p(class="text-[12px] text-gray-500 m-0") Diagnóstico CIE-10 y cierre de consulta
+
+                section.help-section
+                    h3(class="text-[17px] font-bold text-gray-900 m-0") Flujo recomendado de atención médica
+                    p(class="text-[13px] text-gray-500 m-0") Así funciona el ciclo completo de una consulta en tu panel:
+                    div.help-steps-grid
+                        div.help-step-box
+                            span.help-step-num 1
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Revisa solicitudes pendientes
+                            p(class="text-[12.5px] text-gray-600 m-0") Cuando un paciente agenda, la cita llega en estado pendiente. Puedes confirmarla o rechazarla desde tu panel o desde el enlace enviado a tu correo.
+                        div.help-step-box
+                            span.help-step-num 2
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Consulta tu grilla semanal
+                            p(class="text-[12.5px] text-gray-600 m-0") En la vista de agenda verás tus bloques configurados, los espacios libres y las citas pendientes o confirmadas de la semana.
+                        div.help-step-box
+                            span.help-step-num 3
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Registra la historia clínica
+                            p(class="text-[12.5px] text-gray-600 m-0") Al atender al paciente, completa su historia clínica con motivo, diagnóstico principal y código CIE-10 para dejar la cita completada.
+
+                section.help-section
+                    div(class="flex items-center justify-between mb-[16px]")
+                        h3(class="text-[17px] font-bold text-gray-900 m-0") Preguntas frecuentes para Especialistas
+                        span#faqCountLabel(class="text-[12px] font-semibold text-gray-500")
+
+                    div#helpFaqList.help-faq-list
+                        details.help-faq-item(data-category="solicitudes" open)
+                            summary.help-faq-summary
+                                span ¿Cómo confirmo o rechazo una solicitud de cita de un paciente?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Tienes dos formas inmediatas de gestionar una cita en estado 
+                                    span.inline-badge.ib-amber Pendiente
+                                    | :
+                                ol
+                                    li
+                                        strong Desde tu Panel Médico: 
+                                        | ubica la tarjeta de la cita y haz clic en 
+                                        strong Confirmar
+                                        |  o 
+                                        strong Rechazar
+                                        | .
+                                    li
+                                        strong Desde tu correo electrónico: 
+                                        | cada nueva solicitud envía una notificación con botones directos de aprobación o rechazo validados por token de seguridad de un solo uso.
+                                p En ambos casos, el paciente recibe automáticamente un correo informando tu decisión.
+
+                        details.help-faq-item(data-category="agenda")
+                            summary.help-faq-summary
+                                span ¿Cómo ven los pacientes mi disponibilidad para agendar?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p El sistema sincroniza los días y franjas horarias que configuraste al registrarte en toda la plataforma:
+                                ul
+                                    li Solo los bloques activos dentro de tu horario aparecen en 
+                                        span.inline-badge.ib-green Verde (Disponible)
+                                        | .
+                                    li Los bloques donde ya tienes una cita 
+                                        span.inline-badge.ib-amber Pendiente
+                                        |  o 
+                                        span.inline-badge.ib-green Confirmada
+                                        |  se bloquean automáticamente para evitar cruces.
+                                    li Los pacientes no pueden agendar citas sorpresa: el sistema exige un mínimo de 
+                                        strong 12 horas de anticipación
+                                        | .
+
+                        details.help-faq-item(data-category="agenda")
+                            summary.help-faq-summary
+                                span ¿Puedo reprogramar o cancelar una cita de mi agenda?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Sí. Desde tu panel puedes reprogramar o cancelar citas activas antes de que sean completadas. Al reprogramar, el sistema verifica automáticamente que el nuevo bloque esté dentro de tu horario de atención y no se cruce con otra consulta ya programada.
+
+                        details.help-faq-item(data-category="historia")
+                            summary.help-faq-summary
+                                span ¿Cómo diligencio la historia clínica y el código CIE-10?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Sobre una cita confirmada, abre el formulario de atención clínica. Allí podrás documentar la anamnesis, examen físico, plan de manejo, diagnóstico principal y buscar o registrar el 
+                                    strong código CIE-10
+                                    | . Una vez guardada, tanto tú como el paciente podrán consultarla y descargarla en formato 
+                                    span.inline-badge.ib-red PDF
+                                    | .
+
+                        details.help-faq-item(data-category="solicitudes")
+                            summary.help-faq-summary
+                                span ¿Por qué mi cuenta médica requiere aprobación inicial?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Para garantizar la seguridad clínica en SIGCMI, toda cuenta nueva con rol de especialista pasa por una revisión del administrador para validar su tarjeta profesional y especialidad antes de aparecer en el directorio de pacientes.
+
+            else if esPaciente
+                //- ==========================================
+                //- CONTENIDO PERSONALIZADO PARA PACIENTES
+                //- ==========================================
+                div.help-categories-grid
+                    button.help-cat-card.is-active(type="button" data-cat="todas" onclick="filtrarCategoria('todas', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-layer-group")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Todas las guías
+                        p(class="text-[12px] text-gray-500 m-0") Ver toda la ayuda para pacientes
+
+                    button.help-cat-card(type="button" data-cat="agendar" onclick="filtrarCategoria('agendar', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-calendar-plus")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Agendar citas
+                        p(class="text-[12px] text-gray-500 m-0") Horarios disponibles y regla de 12h
+
+                    button.help-cat-card(type="button" data-cat="gestion" onclick="filtrarCategoria('gestion', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-calendar-days")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Reprogramar y cancelar
+                        p(class="text-[12px] text-gray-500 m-0") Cambiar fecha/hora desde la grilla
+
+                    button.help-cat-card(type="button" data-cat="historial" onclick="filtrarCategoria('historial', this)")
+                        div.help-cat-icon
+                            i(class="fa-solid fa-file-pdf")
+                        h3(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Historial médico
+                        p(class="text-[12px] text-gray-500 m-0") Diagnósticos y descarga en PDF
+
+                section.help-section
+                    h3(class="text-[17px] font-bold text-gray-900 m-0") Cómo agendar tu consulta en 3 pasos
+                    p(class="text-[13px] text-gray-500 m-0") Sigue este recorrido desde tu Portal del Paciente:
+                    div.help-steps-grid
+                        div.help-step-box
+                            span.help-step-num 1
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Elige tu especialista
+                            p(class="text-[12.5px] text-gray-600 m-0") En la pestaña "Buscar especialistas", filtra por especialidad, revisa tarifas y horarios y pulsa "Ver Horarios y Agendar".
+                        div.help-step-box
+                            span.help-step-num 2
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Selecciona un recuadro verde
+                            p(class="text-[12.5px] text-gray-600 m-0") En la agenda semanal haz clic en cualquier bloque verde disponible (con al menos 12 horas de anticipación) y describe el motivo de consulta.
+                        div.help-step-box
+                            span.help-step-num 3
+                            h4(class="text-[14px] font-bold text-gray-900 m-0 mb-[4px]") Espera la confirmación
+                            p(class="text-[12.5px] text-gray-600 m-0") Tu cita quedará en estado Pendiente mientras el médico la revisa. Recibirás un correo en cuanto sea Confirmada.
+
+                section.help-section
+                    div(class="flex items-center justify-between mb-[16px]")
+                        h3(class="text-[17px] font-bold text-gray-900 m-0") Preguntas frecuentes para Pacientes
+                        span#faqCountLabel(class="text-[12px] font-semibold text-gray-500")
+
+                    div#helpFaqList.help-faq-list
+                        details.help-faq-item(data-category="agendar" open)
+                            summary.help-faq-summary
+                                span ¿Por qué algunos horarios del día aparecen en gris y no me dejan reservar?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Un recuadro aparece en gris (no disponible) por una de estas tres razones:
+                                ul
+                                    li
+                                        strong Anticipación mínima de 12 horas: 
+                                        | por política del sistema, no es posible agendar ni reprogramar citas dentro de las próximas 12 horas respecto a la hora actual.
+                                    li
+                                        strong Horarios pasados: 
+                                        | los días u horas anteriores al momento actual se bloquean automáticamente.
+                                    li
+                                        strong Fuera de jornada del especialista: 
+                                        | el médico no atiende ese día de la semana o esa franja horaria.
+
+                        details.help-faq-item(data-category="gestion")
+                            summary.help-faq-summary
+                                span ¿Cómo puedo reprogramar una cita ya agendada?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Ve a la pestaña 
+                                    strong Mis citas
+                                    |  en tu panel y haz clic en el botón azul 
+                                    strong Reprogramar
+                                    |  de la cita correspondiente. Se abrirá la agenda semanal visual del especialista donde verás:
+                                ul
+                                    li Tu cita actual marcada en 
+                                        span.inline-badge.ib-blue Azul (Tu cita actual)
+                                        | .
+                                    li Los horarios libres en 
+                                        span.inline-badge.ib-green Verde (Elegir horario)
+                                        | .
+                                p Haz clic sobre el nuevo bloque verde que prefieras y confirma el cambio.
+
+                        details.help-faq-item(data-category="gestion")
+                            summary.help-faq-summary
+                                span ¿Qué significan los estados de mis citas?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                ul
+                                    li
+                                        span.inline-badge.ib-amber Pendiente
+                                        | : enviaste la solicitud y el especialista aún no la ha confirmado.
+                                    li
+                                        span.inline-badge.ib-green Confirmada
+                                        | : el médico aprobó tu consulta para la fecha y hora acordadas.
+                                    li
+                                        span.inline-badge.ib-blue Completada
+                                        | : la consulta ya se realizó y el médico registró tu atención.
+                                    li
+                                        span.inline-badge.ib-red Cancelada
+                                        | : la cita fue cancelada por ti o rechazada por el especialista.
+
+                        details.help-faq-item(data-category="historial")
+                            summary.help-faq-summary
+                                span ¿Dónde consulto o descargo mi historia clínica en PDF?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Ingresa a la pestaña 
+                                    strong Historial clínico
+                                    |  en tu panel del paciente. Allí encontrarás cada atención realizada con su diagnóstico principal, código CIE-10 y dos botones: 
+                                    strong Ver historia completa
+                                    |  para leerla en pantalla y 
+                                    span.inline-badge.ib-red PDF
+                                    |  para descargar o imprimir el documento oficial.
+
+                        details.help-faq-item(data-category="agendar")
+                            summary.help-faq-summary
+                                span ¿Qué pasa si necesito cancelar una cita?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p En 
+                                    strong Mis citas
+                                    | , haz clic en el botón 
+                                    strong Cancelar
+                                    |  y confirma la acción. El horario quedará libre inmediatamente en la agenda del médico para otros pacientes.
+
+            else
+                //- ==========================================
+                //- CONTENIDO GENERAL (SIN SESIÓN INICIADA)
+                //- ==========================================
+                section.help-section
+                    div(class="flex items-center justify-between mb-[16px]")
+                        h3(class="text-[17px] font-bold text-gray-900 m-0") Preguntas frecuentes sobre acceso y registro
+                        span#faqCountLabel(class="text-[12px] font-semibold text-gray-500")
+
+                    div#helpFaqList.help-faq-list
+                        details.help-faq-item(data-category="cuenta" open)
+                            summary.help-faq-summary
+                                span ¿Qué requisitos debe cumplir mi contraseña al registrarme o restablecerla?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Por seguridad de la información médica, SIGCMI exige que toda contraseña cumpla con 4 filtros mínimos:
+                                ul
+                                    li Tener entre 
+                                        strong 8 y 72 caracteres
+                                        | .
+                                    li Incluir al menos 
+                                        strong una letra mayúscula y una minúscula
+                                        | .
+                                    li Incluir al menos 
+                                        strong un número (0-9)
+                                        | .
+                                    li Incluir al menos 
+                                        strong un carácter especial
+                                        |  (por ejemplo: 
+                                        code !@#$%&*._-
+                                        | ).
+
+                        details.help-faq-item(data-category="cuenta")
+                            summary.help-faq-summary
+                                span ¿Por qué no puedo iniciar sesión después de registrarme como paciente?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Al crear tu cuenta, enviamos un enlace de verificación a tu correo electrónico. Debes abrir ese correo y confirmar tu cuenta antes de iniciar sesión por primera vez.
+
+                        details.help-faq-item(data-category="cuenta")
+                            summary.help-faq-summary
+                                span Me registré como médico, ¿cuándo puedo ingresar al sistema?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p Además de confirmar tu correo electrónico, tu perfil profesional debe ser aprobado por un administrador de SIGCMI para verificar tu tarjeta profesional y especialidad.
+
+                        details.help-faq-item(data-category="cuenta")
+                            summary.help-faq-summary
+                                span ¿Cómo recupero mi contraseña si la olvidé?
+                                i(class="fa-solid fa-chevron-down chevron")
+                            div.help-faq-body
+                                p En la pantalla de inicio de sesión haz clic en 
+                                    strong ¿Olvidaste tu contraseña?
+                                    | , ingresa tu correo registrado y sigue el enlace de recuperación enviado a tu bandeja de entrada.
+
+            div#helpEmptyState(class="hidden bg-white border border-dashed border-gray-300 rounded-[12px] p-[36px] text-center mb-[22px]")
+                i(class="fa-solid fa-magnifying-glass text-[30px] text-gray-300 mb-[10px]")
+                h4(class="text-[16px] font-bold text-gray-800 m-0 mb-[4px]") No encontramos resultados para tu búsqueda
+                p(class="text-[13px] text-gray-500 m-0") Intenta con otras palabras clave o haz clic en "Todas las guías".
+
+            //- TARJETA DE SOPORTE DIRECTO
+            section.help-support-card
+                div
+                    h3(class="text-[17px] font-bold m-0 mb-[4px]") ¿Aún necesitas ayuda con tu cuenta o tus citas?
+                    p(class="text-[13px] text-slate-300 m-0") Nuestro equipo administrativo atiende de lunes a viernes de 07:00 a. m. a 06:00 p. m.
+                div(class="flex flex-wrap items-center gap-[10px]")
+                    a(href="mailto:soporte@sigcmi.com" style="background-color:#ffffff; color:#172033; border:1px solid #cbd5e1;" class="inline-flex items-center gap-[8px] px-[16px] py-[10px] rounded-[9px] text-[13px] font-bold no-underline transition-colors")
+                        i(class="fa-solid fa-envelope" style="color:#172033;")
+                        span(style="color:#172033;") soporte@sigcmi.com
+                    a(href=rutaVolver class="inline-flex items-center gap-[8px] px-[16px] py-[10px] rounded-[9px] border border-slate-500 text-white text-[13px] font-semibold no-underline hover:bg-slate-800 transition-colors")
+                        span= textoVolver
+
+        script.
+            let categoriaActiva = 'todas';
+
+            function actualizarFiltroAyuda() {
+                const input = document.getElementById('helpSearchInput');
+                const clearBtn = document.getElementById('helpClearBtn');
+                const items = Array.from(document.querySelectorAll('#helpFaqList .help-faq-item'));
+                const emptyState = document.getElementById('helpEmptyState');
+                const countLabel = document.getElementById('faqCountLabel');
+
+                const termino = (input ? input.value : '').trim().toLowerCase();
+                if (clearBtn) {
+                    clearBtn.style.display = termino.length > 0 ? 'block' : 'none';
+                }
+
+                let visibles = 0;
+
+                items.forEach((item) => {
+                    const cat = item.getAttribute('data-category') || 'todas';
+                    const texto = item.textContent.toLowerCase();
+                    const coincideCat = categoriaActiva === 'todas' || cat === categoriaActiva;
+                    const coincideTexto = !termino || texto.includes(termino);
+
+                    if (coincideCat && coincideTexto) {
+                        item.style.display = '';
+                        if (termino.length > 0) item.open = true;
+                        visibles++;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+
+                if (countLabel) {
+                    countLabel.textContent = `${visibles} ${visibles === 1 ? 'guía disponible' : 'guías disponibles'}`;
+                }
+
+                if (emptyState) {
+                    emptyState.classList.toggle('hidden', visibles > 0);
+                }
+            }
+
+            function filtrarCategoria(categoria, boton) {
+                categoriaActiva = categoria;
+                document.querySelectorAll('.help-cat-card').forEach((card) => card.classList.remove('is-active'));
+                if (boton) boton.classList.add('is-active');
+                actualizarFiltroAyuda();
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const input = document.getElementById('helpSearchInput');
+                const clearBtn = document.getElementById('helpClearBtn');
+
+                if (input) {
+                    input.addEventListener('input', actualizarFiltroAyuda);
+                }
+
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', () => {
+                        input.value = '';
+                        actualizarFiltroAyuda();
+                        input.focus();
+                    });
+                }
+
+                actualizarFiltroAyuda();
+            });

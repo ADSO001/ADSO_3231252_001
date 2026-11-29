@@ -2,6 +2,8 @@ import { DataTypes } from 'sequelize';
 import db from '../config/db.js';
 
 const Cita = db.define('citas', {
+  paciente_archivado: { type: DataTypes.JSONB, allowNull: true },
+  medico_archivado: { type: DataTypes.JSONB, allowNull: true },
   id: {
     type: DataTypes.UUID,
     defaultValue: DataTypes.UUIDV4,

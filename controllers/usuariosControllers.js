@@ -1,3 +1,4 @@
+import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { check, validationResult } from "express-validator";
 import { Op } from "sequelize";
 import bcrypt from "bcryptjs";
@@ -29,7 +30,7 @@ const obtenerUsuarioActivo = async (req) => {
         const usuario = await Usuario.findByPk(decoded.id, {
             attributes: { exclude: ["password", "token"] }
         });
-        return usuario || null;
+        return cuentaActiva(usuario) ? usuario : null;
     } catch {
         return null;
     }
@@ -48,6 +49,7 @@ const formularioLogin = async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.render("login", {
         autenticado: true,
+        errores: req.query.estado === "inactiva" ? [{msg:"Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación."}] : req.query.estado === "eliminada" ? [{msg:"Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI."}] : undefined,
         tituloPagina: "Inicio de Sesión",
         csrfToken: req.csrfToken()
     });
@@ -84,7 +86,7 @@ const verPatientPanel = async (req, res) => {
         const { especialidad } = req.query;
         const condicionesMedicos = {
             rol: 'medico',
-            estado_aprobacion: 'aprobado'
+            estado_aprobacion: 'aprobado', estado_cuenta: 'activa'
         };
 
         if (especialidad && especialidad.trim() !== '') {
@@ -97,7 +99,7 @@ const verPatientPanel = async (req, res) => {
                 attributes: ['especialidad'],
                 where: {
                     rol: 'medico',
-                    estado_aprobacion: 'aprobado',
+                    estado_aprobacion: 'aprobado', estado_cuenta: 'activa',
                     especialidad: { [Op.not]: null }
                 },
                 group: ['especialidad']
@@ -107,11 +109,12 @@ const verPatientPanel = async (req, res) => {
                 include: [{
                     model: Usuario,
                     as: 'medico',
-                    attributes: ['nombre', 'apellido', 'especialidad'],
+                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle'],
                     required: false
                 }],
                 order: [['fecha', 'ASC'], ['hora', 'ASC']]
             }),
+           
             HistoriaClinica.findAll({
                 where: { paciente_id: pacienteId },
                 include: [
@@ -152,6 +155,30 @@ const verPatientPanel = async (req, res) => {
 };
 
 const registrar = async (req, res) => {
+    await check("password")
+        .isLength({ min: 8, max: 72 }).withMessage("La contraseña debe tener entre 8 y 72 caracteres")
+        .matches(/[a-z]/).withMessage("La contraseña debe incluir al menos una letra minúscula")
+        .matches(/[A-Z]/).withMessage("La contraseña debe incluir al menos una letra mayúscula")
+        .matches(/\d/).withMessage("La contraseña debe incluir al menos un número")
+        .matches(/[^A-Za-z0-9\s]/).withMessage("La contraseña debe incluir al menos un carácter especial")
+        .run(req);
+
+    await check("repeat_password")
+        .equals(req.body.password).withMessage("Las contraseñas no coinciden")
+        .run(req);
+
+    await check("numero_documento")
+        .trim()
+        .notEmpty().withMessage("El número de documento es obligatorio")
+        .run(req);
+
+    await check("confirmar_documento")
+        .trim()
+        .notEmpty().withMessage("Debes confirmar tu número de documento")
+        .custom((value, { req }) => value === (req.body.numero_documento || "").trim())
+        .withMessage("Los números de documento no coinciden")
+        .run(req);
+
     let resultado = validationResult(req);
 
     if (!resultado.isEmpty()) {
@@ -216,6 +243,8 @@ const registrar = async (req, res) => {
 
         return res.render("templates/mensaje", {
             tituloPagina: "Cuenta Creada Correctamente",
+            tipoMensaje: "registro",
+            correo: usuario.email,
             mensaje: "Hemos enviado un correo de confirmación, presiona en el enlace para activar tu cuenta."
         });
 
@@ -244,10 +273,21 @@ const confirmar = async (req, res) => {
     const { token } = req.params;
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Cuenta confirmada",
             mensaje: "Hubo un error al confirmar la cuenta",
+            error: true
+        });
+    }
+    const DOS_HORAS_MS = 2 * 60 * 60 * 1000;
+    const tiempoTranscurrido = Date.now() - new Date(usuario.createdAt).getTime();
+
+    if (usuario.rol === "paciente" && !usuario.confirmado && tiempoTranscurrido > DOS_HORAS_MS) {
+        await usuario.destroy();
+        return res.render("confirmar", {
+            tituloPagina: "Enlace expirado",
+            mensaje: "El plazo de 2 horas para confirmar tu cuenta expiró y el registro fue eliminado. Por favor, regístrate nuevamente.",
             error: true
         });
     }
@@ -285,7 +325,7 @@ const resetPassword = async (req, res) => {
     const { email } = req.body;
     const usuario = await Usuario.findOne({ where: { email } });
     
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("forgotPassword", {
             tituloPagina: "Recuperar contraseña",
             csrfToken: req.csrfToken(),
@@ -304,6 +344,8 @@ const resetPassword = async (req, res) => {
 
     res.render("templates/mensaje", {
         tituloPagina: "Restablecer la contraseña",
+        tipoMensaje: "recuperacion",
+        correo: usuario.email,
         mensaje: "Hemos enviado un correo electrónico con las instrucciones."
     });
 };
@@ -312,7 +354,7 @@ const comprobarToken = async (req, res) => {
     const { token } = req.params;
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Restablecer contraseña",
             mensaje: "Hubo un error al validar el token",
@@ -327,7 +369,13 @@ const comprobarToken = async (req, res) => {
 };
 
 const nuevaPassword = async (req, res) => {
-    await check("password").isLength({ min: 6 }).withMessage("La contraseña debe tener mínimo 6 caracteres").run(req);
+    await check("password")
+        .isLength({ min: 8, max: 72 }).withMessage("La contraseña debe tener entre 8 y 72 caracteres")
+        .matches(/[a-z]/).withMessage("La contraseña debe incluir al menos una letra minúscula")
+        .matches(/[A-Z]/).withMessage("La contraseña debe incluir al menos una letra mayúscula")
+        .matches(/\d/).withMessage("La contraseña debe incluir al menos un número")
+        .matches(/[^A-Za-z0-9\s]/).withMessage("La contraseña debe incluir al menos un carácter especial")
+        .run(req);
     await check("repeat_password").equals(req.body.password).withMessage("Las contraseñas no coinciden").run(req);
 
     let resultado = validationResult(req);
@@ -345,7 +393,7 @@ const nuevaPassword = async (req, res) => {
 
     const usuario = await Usuario.findOne({ where: { token } });
 
-    if (!usuario) {
+    if (!cuentaActiva(usuario)) {
         return res.render("confirmar", {
             tituloPagina: "Restablecer contraseña",
             mensaje: "Hubo un error al validar tu información, intenta de nuevo",
@@ -366,11 +414,6 @@ const nuevaPassword = async (req, res) => {
 };
 
 const autenticar = async (req, res) => {
-    const usuarioActivo = await obtenerUsuarioActivo(req);
-    if (usuarioActivo) {
-        return redirigirPorRol(res, usuarioActivo.rol);
-    }
-
     await check("email").isEmail().withMessage("El correo es obligatorio").run(req);
     await check("password").notEmpty().withMessage("La contraseña no puede estar vacía").run(req);
 
@@ -395,11 +438,30 @@ const autenticar = async (req, res) => {
         });
     }
 
-    if (!usuario.confirmado) {
+    if (!cuentaActiva(usuario)) {
+        res.clearCookie("_token", COOKIE_OPCIONES);
+        const correcta = await usuario.verificarPassword(password);
+        const msg = !correcta ? "Contraseña incorrecta" : usuario.estado_cuenta === "inactiva" ? "Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación. No necesitas crear una cuenta nueva." : "Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI. Comunícate con el administrador si necesitas ayuda.";
+        return res.render("login", { tituloPagina: "Iniciar Sesión", csrfToken: req.csrfToken(), errores: [{ msg }] });
+    }
+
+if (!usuario.confirmado) {
+        const DOS_HORAS_MS = 2 * 60 * 60 * 1000;
+        const tiempoTranscurrido = Date.now() - new Date(usuario.createdAt).getTime();
+
+        if (usuario.rol === "paciente" && tiempoTranscurrido > DOS_HORAS_MS) {
+            await usuario.destroy();
+            return res.render("login", {
+                tituloPagina: "Iniciar Sesión",
+                csrfToken: req.csrfToken(),
+                errores: [{ msg: "El tiempo de 2 horas para verificar tu cuenta expiró y tu registro fue eliminado. Regístrate de nuevo." }]
+            });
+        }
+
         return res.render("login", {
             tituloPagina: "Iniciar Sesión",
             csrfToken: req.csrfToken(),
-            errores: [{ msg: "Tu cuenta aún no ha sido confirmada. Revisa tu correo." }]
+            errores: [{ msg: "Tu cuenta aún no ha sido confirmada. Revisa tu correo (tienes 2 horas desde el registro)." }]
         });
     }
 
@@ -437,13 +499,37 @@ const autenticar = async (req, res) => {
 const verAgendaMedicoParaPaciente = async (req, res) => {
     try {
         const medicos = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'aprobado' },
+            where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
             attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta']
         });
 
-        const { medicoId, fecha } = req.query;
+        const { medicoId, fecha, error, reprogramarId } = req.query;
 
-        let fechaBase = fecha ? new Date(`${fecha}T12:00:00`) : new Date();
+        let citaReprogramar = null;
+        if (reprogramarId) {
+            citaReprogramar = await Cita.findOne({
+                where: {
+                    id: reprogramarId,
+                    paciente_id: req.usuario.id,
+                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
+                },
+                include: [{
+                    model: Usuario,
+                    as: 'medico',
+                    attributes: ['id', 'nombre', 'apellido', 'especialidad']
+                }]
+            });
+        }
+
+        const medicoIdEfectivo = citaReprogramar ? citaReprogramar.medico_id : medicoId;
+        const hoyBogotaISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+
+        let fechaInicial = fecha;
+        if (!fechaInicial && citaReprogramar && citaReprogramar.fecha >= hoyBogotaISO) {
+            fechaInicial = citaReprogramar.fecha;
+        }
+
+        let fechaBase = fechaInicial ? new Date(`${fechaInicial}T12:00:00`) : new Date();
         
         let diaSemana = fechaBase.getDay();
         let diff = fechaBase.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
@@ -478,11 +564,14 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
         let citasMedico = [];
         let medicoSeleccionado = null;
 
-        if (medicoId) {
-            medicoSeleccionado = await Usuario.findByPk(medicoId);
+        if (medicoIdEfectivo) {
+            medicoSeleccionado = await Usuario.findOne({where:{id:medicoIdEfectivo,rol:"medico",estado_aprobacion:"aprobado",estado_cuenta:"activa"}});
             
             citasMedico = await Cita.findAll({
-                where: { medico_id: medicoId, estado: 'pendiente' }
+                where: {
+                    medico_id: medicoIdEfectivo,
+                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
+                }
             });
         }
 
@@ -490,10 +579,13 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
             usuario: req.usuario,
             medicos,
             medicoSeleccionado,
+            citaReprogramar,
             citas: citasMedico,
             diasSemana,
             fechaAnterior: formatDateISO(semAnteriorObj),
             fechaSiguiente: formatDateISO(semSiguienteObj),
+            ahoraMs: Date.now(),
+            errorAgendamiento: error || null,
             csrfToken: req.csrfToken ? req.csrfToken() : null
         });
 
@@ -504,13 +596,22 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
 };
 const verificarSesion = async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    const usuarioActivo = await obtenerUsuarioActivo(req);
-
-    if (!usuarioActivo) {
-        return res.status(401).json({ activa: false });
+    try {
+        const decoded = jwt.verify(req.cookies?._token, process.env.JWT_SECRET);
+        const usuario = await Usuario.findByPk(decoded.id, {attributes:['id','estado_cuenta']});
+        if (cuentaActiva(usuario)) return res.json({activa:true});
+        res.clearCookie('_token', COOKIE_OPCIONES);
+        return res.status(401).json({activa:false, estado:usuario?.estado_cuenta});
+    } catch {
+        return res.status(401).json({activa:false});
     }
-
-    return res.status(200).json({ activa: true });
+};
+const verAyuda = async (req, res) => {
+    const usuarioActivo = await obtenerUsuarioActivo(req);
+    return res.render("help", {
+        tituloPagina: "Centro de Ayuda",
+        usuario: usuarioActivo
+    });
 };
 
 export { 
@@ -527,5 +628,6 @@ export {
     confirmar,
     vistaPrincipal,
     verAgendaMedicoParaPaciente,
-    verificarSesion
+    verificarSesion,
+    verAyuda
 };
