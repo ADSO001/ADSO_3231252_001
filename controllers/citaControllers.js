@@ -149,7 +149,17 @@ const validarDisponibilidadMedico = async ({
     const horario = obtenerHorarioMedico(medico);
     const cfgDia = horario[diaIdx] || horario[String(diaIdx)];
 
-    if (!cfgDia || !cfgDia.activo || horaHHMM < cfgDia.inicio || horaHHMM >= cfgDia.fin) {
+    const franjasDia = cfgDia && cfgDia.activo
+        ? (Array.isArray(cfgDia.franjas) && cfgDia.franjas.length > 0
+            ? cfgDia.franjas
+            : [{ inicio: cfgDia.inicio, fin: cfgDia.fin }])
+        : [];
+
+    const dentroDeFranja = franjasDia.some(
+        (f) => f && f.inicio && f.fin && horaHHMM >= f.inicio && horaHHMM < f.fin
+    );
+
+    if (!dentroDeFranja) {
         return {
             valido: false,
             codigo: 'fuera_horario',

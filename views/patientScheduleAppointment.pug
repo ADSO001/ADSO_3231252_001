@@ -96,12 +96,17 @@ html(lang="es")
             };
           }
           const todasHoras = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+          const obtenerFranjasDia = (d) => {
+            if (!d || !d.activo) return [];
+            if (Array.isArray(d.franjas) && d.franjas.length > 0) return d.franjas;
+            return d.inicio && d.fin ? [{ inicio: d.inicio, fin: d.fin }] : [];
+          };
           let minHora = '08:00';
           let maxHora = '18:00';
-          const diasActivosCfg = Object.values(horarioMedico).filter(d => d && d.activo);
-          if (diasActivosCfg.length > 0) {
-            minHora = diasActivosCfg.reduce((acc, d) => (d.inicio && d.inicio < acc ? d.inicio : acc), '21:00');
-            maxHora = diasActivosCfg.reduce((acc, d) => (d.fin && d.fin > acc ? d.fin : acc), '06:00');
+          const todasFranjasActivas = Object.values(horarioMedico).flatMap(obtenerFranjasDia);
+          if (todasFranjasActivas.length > 0) {
+            minHora = todasFranjasActivas.reduce((acc, f) => (f.inicio && f.inicio < acc ? f.inicio : acc), '21:00');
+            maxHora = todasFranjasActivas.reduce((acc, f) => (f.fin && f.fin > acc ? f.fin : acc), '06:00');
           }
           if (Array.isArray(citas)) {
             for (const c of citas) {
@@ -150,8 +155,10 @@ html(lang="es")
             div(class="flex flex-wrap gap-[6px]")
               each etiqueta, idx in etiquetasCortas
                 - const cfgItem = horarioMedico[idx] || horarioMedico[String(idx)]
-                if cfgItem && cfgItem.activo
-                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold")= `${etiqueta}: ${cfgItem.inicio} - ${cfgItem.fin}`
+                - const franjasItem = obtenerFranjasDia(cfgItem)
+                if franjasItem.length > 0
+                  - const textoFranjas = franjasItem.map(f => `${f.inicio}-${f.fin}`).join(', ')
+                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold")= `${etiqueta}: ${textoFranjas}`
 
           div(class="overflow-x-auto")
             div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
@@ -166,7 +173,8 @@ html(lang="es")
                 
                 each dia, i in diasSemana
                   - const cfgDia = horarioMedico[i] || horarioMedico[String(i)]
-                  - const trabajaEnSlot = Boolean(cfgDia && cfgDia.activo && hora >= cfgDia.inicio && hora < cfgDia.fin)
+                  - const franjasDia = obtenerFranjasDia(cfgDia)
+                  - const trabajaEnSlot = franjasDia.some(f => hora >= f.inicio && hora < f.fin)
                   - const slotMs = new Date(`${dia.fechaISO}T${hora}:00-05:00`).getTime()
                   - const esPasado = slotMs <= referenciaAhoraMs
                   - const cumpleAnticipacion = (slotMs - referenciaAhoraMs) >= anticipacionMinimaMs
