@@ -75,4 +75,15 @@ html(lang="es")
           p(class="text-sm whitespace-pre-line mb-4")= historia.descripcion
           p(class="text-xs text-gray-500") Diagnóstico / resolución
           p(class="text-sm whitespace-pre-line")= historia.resolucion
+      section(class="bg-white border border-gray-200 rounded-xl p-5 mb-4 shadow-sm")
+        h3(class="font-bold text-gray-900 mb-3") Firma del médico
+        if datos.firmaMedico && Array.isArray(datos.firmaMedico.trazos)
+          svg(viewBox="0 0 600 180", xmlns="http://www.w3.org/2000/svg", role="img", aria-label="Firma manuscrita del médico", style="display:block;width:100%;max-width:420px;border:1px solid #cbd5e1;border-radius:8px;background:white;")
+            each trazo in datos.firmaMedico.trazos
+              polyline(points=trazo.map(p => p.join(',')).join(' '), fill="none", stroke="#172554", stroke-width="2.5", stroke-linecap="round", stroke-linejoin="round")
+          p(class="text-sm font-bold mt-2")= datos.firmaMedico.nombre
+          p(class="text-sm text-gray-600") Registro profesional: #{datos.firmaMedico.registro || 'No registrado'}
+          p(class="text-sm text-gray-600") Fecha: #{new Date(datos.firmaMedico.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}
+        else
+          p(class="text-sm text-gray-500") Firma no registrada (historia anterior).
       p(class="text-xs text-gray-500 text-center mt-6") Información clínica confidencial. Su consulta y tratamiento deben respetar los controles de acceso y las obligaciones de custodia aplicables.

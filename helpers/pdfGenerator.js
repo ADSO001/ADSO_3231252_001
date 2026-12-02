@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { validarFirmaClinica } from './firmaClinica.js';
 
 const generarHistoriaClinicaPDF = (historia, paciente, medico, res) => {
   const doc = new PDFDocument({ margin: 45, size: 'A4', bufferPages: true });
@@ -71,6 +72,26 @@ const generarHistoriaClinicaPDF = (historia, paciente, medico, res) => {
     campo('Diagnóstico / resolución', historia.resolucion);
   }
 
+  if (doc.y + 170 > doc.page.height - doc.page.margins.bottom) doc.addPage();
+  titulo('Firma del médico');
+  const firma = datos.firmaMedico;
+  if (validarFirmaClinica(firma?.trazos)) {
+    const x = doc.x, y = doc.y;
+    doc.save().lineWidth(1.2).strokeColor('#172554').lineCap('round').lineJoin('round');
+    for (const trazo of firma.trazos) {
+      doc.moveTo(x + trazo[0][0] * 0.5, y + trazo[0][1] * 0.5);
+      for (const p of trazo.slice(1)) doc.lineTo(x + p[0] * 0.5, y + p[1] * 0.5);
+      doc.stroke();
+    }
+    doc.restore();
+    doc.x = x;
+    doc.y = y + 95;
+    campo('Firmado por', firma.nombre);
+    campo('Registro profesional', firma.registro);
+    campo('Fecha de firma', new Date(firma.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota' }));
+  } else {
+    campo('Firma', 'No registrada (historia anterior)');
+  }
   doc.moveDown(1.2);
   doc.font('Helvetica').fontSize(8).fillColor('#666666')
     .text('Documento generado por SIGCMI. La historia clínica debe conservarse bajo las condiciones de confidencialidad y custodia aplicables.', { align: 'justify' });

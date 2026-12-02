@@ -1,3 +1,4 @@
+import { validarFirmaClinica } from '../helpers/firmaClinica.js';
 import { Op } from 'sequelize';
 import { Cita, HistoriaClinica, Usuario } from '../models/index.js';
 
@@ -29,6 +30,11 @@ export const guardarHistoriaClinica = async (req, res) => {
       return res.status(400).json({ error: 'Completa el motivo, el código CIE-10, el diagnóstico y la información clínica.' });
     }
 
+    if (!validarFirmaClinica(req.body.firma)) {
+      await transaccion.rollback();
+      return res.status(400).json({ error: 'La firma manuscrita del médico es obligatoria para finalizar la atención.' });
+    }
+
     const cita = await Cita.findOne({
       where: { id: citaId, medico_id: req.usuario.id },
       transaction: transaccion,
@@ -53,6 +59,13 @@ export const guardarHistoriaClinica = async (req, res) => {
     }
     datosClinicos.diagnosticoPrincipal = diagnostico;
     datosClinicos.codigoCie10 = codigoCie10;
+    datosClinicos.firmaMedico = {
+      trazos: req.body.firma,
+      medicoId: req.usuario.id,
+      nombre: `${req.usuario.nombre || ''} ${req.usuario.apellido || ''}`.trim(),
+      registro: req.usuario.tarjeta_profesional || '',
+      fecha: new Date().toISOString()
+    };
 
     const descripcion = texto(datosClinicos.enfermedadActual || 'No se registró descripción de enfermedad actual.');
     const resolucion = texto(datosClinicos.planTratamiento || 'Plan de manejo no especificado.');

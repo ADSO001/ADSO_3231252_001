@@ -694,9 +694,14 @@ html(lang="es")
               div(class="flex flex-col gap-1")
                 label(for="observaciones", class="text-xs font-semibold text-gray-600") Observaciones adicionales
                 textarea#observaciones(name="observaciones", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 9. Firma del médico (obligatoria)
+            p(class="text-sm text-gray-600 mb-2") Dibuja tu firma para confirmar y finalizar la atención.
+            canvas#firmaMedico(width="600", height="180", aria-label="Área para dibujar la firma del médico", style="display:block;width:100%;max-width:600px;height:auto;touch-action:none;background:white;border:1px solid #94a3b8;border-radius:8px;cursor:crosshair;")
+            button(type="button", onclick="limpiarFirmaMedico()", class="bg-gray-200 text-black px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] mt-2") Limpiar firma
           div(class="flex justify-end gap-[10px] border-t border-gray-200 pt-4")
             button(type="button", onclick="cerrarModalCrearHistoria()", class="bg-gray-200 text-black px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] cursor-pointer") Cancelar
-            button(type="submit", class="header-btn-primary px-[20px] h-[38px] text-[13px] font-bold") Guardar historia clínica
+            button(type="submit", class="header-btn-primary px-[20px] h-[38px] text-[13px] font-bold") Firmar y finalizar atención
 
     //- MODAL 3: Reprogramar Cita 
     div#modalReprogramar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
@@ -837,7 +842,61 @@ html(lang="es")
         }
       }
 
+      const lienzoFirma = document.getElementById('firmaMedico');
+      const contextoFirma = lienzoFirma.getContext('2d');
+      let trazosFirma = [];
+      let trazoActual = null;
+      let punteroFirma = null;
+      let cantidadPuntosFirma = 0;
+      let distanciaFirma = 0;
+      function limpiarFirmaMedico() {
+        contextoFirma.clearRect(0, 0, 600, 180);
+        trazosFirma = [];
+        trazoActual = null;
+        punteroFirma = null;
+        cantidadPuntosFirma = 0;
+        distanciaFirma = 0;
+      }
+      function puntoFirma(event) {
+        const r = lienzoFirma.getBoundingClientRect();
+        return [Math.max(0, Math.min(600, Math.round((event.clientX-r.left)*600/r.width))), Math.max(0, Math.min(180, Math.round((event.clientY-r.top)*180/r.height)))];
+      }
+      lienzoFirma.addEventListener('pointerdown', event => {
+        if (punteroFirma !== null || trazosFirma.length >= 100 || cantidadPuntosFirma >= 2499 || event.button !== 0) return;
+        event.preventDefault();
+        punteroFirma = event.pointerId;
+        lienzoFirma.setPointerCapture(event.pointerId);
+        trazoActual = [puntoFirma(event)];
+        cantidadPuntosFirma++;
+      });
+      lienzoFirma.addEventListener('pointermove', event => {
+        if (event.pointerId !== punteroFirma || !trazoActual || cantidadPuntosFirma >= 2500) return;
+        const p = puntoFirma(event);
+        const anterior = trazoActual[trazoActual.length-1];
+        const distancia = Math.hypot(p[0]-anterior[0], p[1]-anterior[1]);
+        if (distancia < 2) return;
+        contextoFirma.strokeStyle = '#172554';
+        contextoFirma.lineWidth = 2.5;
+        contextoFirma.lineCap = 'round';
+        contextoFirma.beginPath();
+        contextoFirma.moveTo(...anterior);
+        contextoFirma.lineTo(...p);
+        contextoFirma.stroke();
+        trazoActual.push(p);
+        cantidadPuntosFirma++;
+        distanciaFirma += distancia;
+      });
+      function terminarTrazoFirma(event) {
+        if (event.pointerId !== punteroFirma || !trazoActual) return;
+        if (trazoActual.length > 1) trazosFirma.push(trazoActual);
+        else cantidadPuntosFirma--;
+        trazoActual = null;
+        punteroFirma = null;
+      }
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(tipo => lienzoFirma.addEventListener(tipo, terminarTrazoFirma));
+
       function abrirModalCrearHistoria(citaId, paciente) {
+        limpiarFirmaMedico();
         document.getElementById('citaIdHistoria').value = citaId;
         document.getElementById('crearPacienteNombre').innerText = paciente || '-';
         document.getElementById('modalCrearHistoria').classList.remove('hidden');
@@ -845,6 +904,7 @@ html(lang="es")
       function cerrarModalCrearHistoria() {
         document.getElementById('modalCrearHistoria').classList.add('hidden');
         document.getElementById('formCrearHistoria').reset();
+        limpiarFirmaMedico();
       }
 
       function abrirModalReprogramar(citaId) {
@@ -876,11 +936,17 @@ html(lang="es")
           return;
         }
 
+        if (punteroFirma !== null || !trazosFirma.length || distanciaFirma < 20) {
+          mostrarNotificacion({ tipo: 'warning', titulo: 'Firma obligatoria', mensaje: 'Dibuja tu firma antes de finalizar la atención.' });
+          lienzoFirma.scrollIntoView({ block: 'center' });
+          return;
+        }
+
         try {
           const respuesta = await fetch('/medico/historia-clinica', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
-            body: JSON.stringify({ citaId, motivo, codigoCie10, diagnosticoPrincipal, datosClinicos: datosFormulario, _csrf: csrf })
+            body: JSON.stringify({ citaId, motivo, codigoCie10, diagnosticoPrincipal, datosClinicos: datosFormulario, firma: trazosFirma, _csrf: csrf })
           });
           const resultado = await respuesta.json();
           if (respuesta.ok) {
