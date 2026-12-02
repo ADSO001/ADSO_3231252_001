@@ -42,13 +42,19 @@
     sidebar.classList.add('sig-drawer-ready');
     sidebar.setAttribute('aria-label', 'Navegación de administración');
 
+    // Botón X dentro del menú para cerrarlo manualmente.
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'sig-menu-close';
+    close.innerHTML = createIcon('close');
+    close.setAttribute('aria-label', 'Cerrar menú');
+    const sidebarHeader = sidebar.firstElementChild;
+    if (sidebarHeader) sidebarHeader.append(close);
+    else sidebar.prepend(close);
+
     const main = document.querySelector('.sig-admin-main');
-    const hoverDevice = window.matchMedia('(hover: hover) and (pointer: fine)');
     let mode = null;
-    let closeTimer;
-    function cancelClose() { clearTimeout(closeTimer); }
     function setOpen(open, nextMode = 'click') {
-      cancelClose();
       const previous = mode;
       const restoreFocus = sidebar.contains(document.activeElement) || previous === 'click';
       mode = open ? nextMode : null;
@@ -65,24 +71,11 @@
       if (modal) sidebar.querySelector('a[href],button:not([disabled])')?.focus();
       else if (!open && restoreFocus) toggle.focus();
     }
-    function scheduleClose() {
-      cancelClose();
-      if (mode === 'hover') closeTimer = setTimeout(() => {
-        if (mode === 'hover' && !sidebar.matches(':hover') && !toggle.matches(':hover') && !sidebar.contains(document.activeElement)) setOpen(false);
-      }, 220);
-    }
     sidebar.inert = true;
     sidebar.setAttribute('aria-hidden', 'true');
-    toggle.addEventListener('pointerenter', e => {
-      if (hoverDevice.matches && e.pointerType === 'mouse' && !mode) setOpen(true, 'hover');
-    });
-    toggle.addEventListener('pointerleave', scheduleClose);
-    sidebar.addEventListener('pointerenter', cancelClose);
-    sidebar.addEventListener('pointerleave', scheduleClose);
-    sidebar.addEventListener('focusout', scheduleClose);
     toggle.addEventListener('click', () => setOpen(true, 'click'));
+    close.addEventListener('click', () => setOpen(false));
     backdrop.addEventListener('click', () => setOpen(false));
-    hoverDevice.addEventListener('change', () => { if (mode === 'hover') setOpen(false); });
     document.addEventListener('keydown', e => {
       if (toggle.getAttribute('aria-expanded') !== 'true') return;
       if (e.key === 'Escape') setOpen(false);

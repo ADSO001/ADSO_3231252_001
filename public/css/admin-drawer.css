@@ -23,3 +23,11 @@ body.sig-menu-open { overflow:hidden; }
 
 /* Encabezado original del panel, sin espacio reservado para el cierre. */
 .sig-admin-sidebar.sig-drawer-ready > :first-child { flex-shrink:0; }
+
+
+/* Botón X pequeño en la esquina superior del menú lateral. */
+.sig-admin-sidebar.sig-drawer-ready > :first-child { position:relative; padding-right:48px; }
+.sig-menu-close { position:absolute; top:12px; right:12px; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0; border-radius:7px; background:transparent; color:#64748b; cursor:pointer; }
+.sig-menu-close:hover { background:#f1f5f9; color:#111827; }
+.sig-menu-close svg { width:16px; height:16px; }
+.sig-menu-close:focus-visible { outline:2px solid #64748b; outline-offset:2px; }
