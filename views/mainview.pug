@@ -92,13 +92,13 @@ html(lang="es")
                 i(class="fa-solid fa-stethoscope")
             p(class="text-sm text-slate-500 leading-relaxed mb-5") Revisa las áreas de atención disponibles en la plataforma y encuentra la opción que mejor se ajusta a tu necesidad.
             div(class="grid grid-cols-1 sm:grid-cols-2 gap-3")
-              - const catalogoEspecialidades = ["Medicina General", "Dermatología", "Pediatría", "Cardiología", "Ginecología", "Oftalmología", "Traumatología", "Odontología", "Neurología", "Psiquiatría"]
-              each esp, indice in catalogoEspecialidades
+              - const catalogoEspecialidades = [{"nombre": "Medicina General", "icono": "fa-solid fa-stethoscope"}, {"nombre": "Dermatología", "icono": "fa-solid fa-hand-dots"}, {"nombre": "Pediatría", "icono": "fa-solid fa-baby"}, {"nombre": "Cardiología", "icono": "fa-solid fa-heart-pulse"}, {"nombre": "Ginecología", "icono": "fa-solid fa-venus"}, {"nombre": "Oftalmología", "icono": "fa-solid fa-eye"}, {"nombre": "Traumatología", "icono": "fa-solid fa-bone"}, {"nombre": "Odontología", "icono": "fa-solid fa-tooth"}, {"nombre": "Neurología", "icono": "fa-solid fa-brain"}, {"nombre": "Psiquiatría", "icono": "fa-solid fa-comments"}]
+              each esp in catalogoEspecialidades
                 div.sig-lift-card(class="bg-blue-50/60 border border-blue-100 rounded-[18px] px-4 py-4 flex items-center gap-3")
                   div(class="w-11 h-11 rounded-2xl bg-white text-[#173a96] flex items-center justify-center shadow-sm text-base")
-                    i(class="fa fa-stethoscope text-xl text-gray-700", aria-hidden="true")
+                    i(class=esp.icono + " text-xl", aria-hidden="true")
                   div(class="min-w-0")
-                    span(class="text-sm font-bold text-slate-900 block")= esp
+                    span(class="text-sm font-bold text-slate-900 block")= esp.nombre
 
       section(id="funciones", class="w-full bg-[#f8fbff] py-20 px-6 border-t border-blue-100")
         div(class="max-w-6xl mx-auto")
