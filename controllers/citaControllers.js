@@ -3,6 +3,10 @@ import { Cita, Usuario } from '../models/index.js';
 import { randomBytes, createHash } from 'node:crypto';
 import { Op } from 'sequelize';
 import { emailNuevaSolicitudCita, emailEstadoCitaPaciente } from '../helpers/emails.js';
+import {
+    enviarNotificacionCitaWhatsApp,
+    enviarAlertaNuevaCitaMedicoWhatsApp
+} from '../helpers/whatsapp.js';
 
 const solicitudesEnProceso = new Set();
 
@@ -252,6 +256,15 @@ const crearCita = async (req, res) => {
             console.error('No se pudo enviar el correo de nueva solicitud:', emailError.message);
         }
 
+        try {
+            await Promise.all([
+                enviarNotificacionCitaWhatsApp({ paciente, medico, cita, tipo: 'agendada' }),
+                enviarAlertaNuevaCitaMedicoWhatsApp({ medico, paciente, cita })
+            ]);
+        } catch (waError) {
+            console.error('No se pudo enviar WhatsApp de nueva solicitud:', waError.message);
+        }
+
         return res.redirect('/patientPanel');
     } catch (error) {
         console.error('Error detallado al crear la cita:', error);
@@ -338,6 +351,17 @@ const decidirCitaDesdeCorreo = async (req, res) => {
             console.error('No se pudo enviar el correo de respuesta al paciente:', emailError.message);
         }
 
+        try {
+            await enviarNotificacionCitaWhatsApp({
+                paciente: cita.paciente,
+                medico: cita.medico,
+                cita,
+                tipo: decision === 'confirmada' ? 'confirmada' : 'rechazada'
+            });
+        } catch (waError) {
+            console.error('No se pudo enviar WhatsApp de respuesta al paciente:', waError.message);
+        }
+
         return res.render('appointmentDecision', {
             resultado: decision === 'confirmada' ? 'La cita fue confirmada correctamente.' : 'La solicitud fue rechazada y la cita quedó cancelada.'
         });
@@ -379,6 +403,17 @@ const decidirCitaDesdePanel = async (req, res) => {
             console.error('No se pudo enviar el correo de respuesta al paciente:', emailError.message);
         }
 
+        try {
+            await enviarNotificacionCitaWhatsApp({
+                paciente: cita.paciente,
+                medico: cita.medico,
+                cita,
+                tipo: decision === 'confirmada' ? 'confirmada' : 'rechazada'
+            });
+        } catch (waError) {
+            console.error('No se pudo enviar WhatsApp de respuesta al paciente:', waError.message);
+        }
+
         return responderJson ? res.json({ mensaje: decision === 'confirmada' ? 'Cita confirmada correctamente.' : 'Solicitud rechazada correctamente.' }) : res.redirect('/medicalPanel');
     } catch (error) {
         console.error('Error al decidir cita desde el panel:', error);
@@ -392,7 +427,12 @@ const cancelarCita = async (req, res) => {
     const rol = req.usuario.rol;
 
     try {
-        const cita = await Cita.findByPk(id);
+        const cita = await Cita.findByPk(id, {
+            include: [
+                { model: Usuario, as: 'paciente' },
+                { model: Usuario, as: 'medico' }
+            ]
+        });
         
         if (!cita) {
             return res.status(404).json({ error: 'Cita no encontrada' });
@@ -403,6 +443,12 @@ const cancelarCita = async (req, res) => {
 
         cita.estado = 'cancelada';
         await cita.save();
+
+        try {
+            await enviarNotificacionCitaWhatsApp({ paciente: cita.paciente, medico: cita.medico, cita, tipo: 'cancelada' });
+        } catch (waError) {
+            console.error('No se pudo enviar WhatsApp de cancelación:', waError.message);
+        }
 
         return res.json({ mensaje: 'Cita cancelada correctamente' });
     } catch (error) {
@@ -418,7 +464,12 @@ const reprogramarCita = async (req, res) => {
     const rol = req.usuario.rol;
 
     try {
-        const cita = await Cita.findByPk(id);
+        const cita = await Cita.findByPk(id, {
+            include: [
+                { model: Usuario, as: 'paciente' },
+                { model: Usuario, as: 'medico' }
+            ]
+        });
         
         if (!cita) {
             return res.status(404).json({ error: 'Cita no encontrada' });
@@ -427,9 +478,8 @@ const reprogramarCita = async (req, res) => {
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
-        const medico = await Usuario.findByPk(cita.medico_id);
         const disponibilidad = await validarDisponibilidadMedico({
-            medico,
+            medico: cita.medico,
             fecha: nuevaFecha,
             hora: nuevaHora,
             excluirCitaId: cita.id,
@@ -442,7 +492,14 @@ const reprogramarCita = async (req, res) => {
 
         cita.fecha = nuevaFecha;
         cita.hora = nuevaHora;
+        cita.recordatorio_enviado = false;
         await cita.save();
+
+        try {
+            await enviarNotificacionCitaWhatsApp({ paciente: cita.paciente, medico: cita.medico, cita, tipo: 'reprogramada' });
+        } catch (waError) {
+            console.error('No se pudo enviar WhatsApp de reprogramación:', waError.message);
+        }
 
         return res.json({ mensaje: 'Cita reprogramada con éxito' });
     } catch (error) {

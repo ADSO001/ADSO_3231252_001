@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import db from "./config/db.js";
 import './models/index.js';
 import { iniciarLimpiezaAutomaticaCuentas } from "./helpers/limpiarCuentasNoConfirmadas.js";
+import { iniciarCronRecordatorios } from "./helpers/cronRecordatorios.js";
 
 const port = process.env.PORT || 3000;
 
@@ -25,6 +26,7 @@ if (process.env.NODE_ENV !== 'test') {
     console.log("La conexión a la BD es exitosa");
 
     iniciarLimpiezaAutomaticaCuentas();
+    iniciarCronRecordatorios();
 
     app.listen(port, () => {
       console.log(`Servidor funcionando en el puerto ${port}`);
