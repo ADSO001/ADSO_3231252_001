@@ -16,22 +16,42 @@ const transporter = nodemailer.createTransport({
   socketTimeout: 5000,
 });
 
-const emailRegistro = async (datos) => {
-  const { email, nombre, token } = datos;
+// Plantilla compartida para los correos de cuenta, basada en las solicitudes de citas.
+const plantillaCuenta = ({ titulo, nombre, mensaje, boton, enlace, aviso }) => `
+  <div style="font-family:Arial,sans-serif;background:#f3f4f6;padding:24px 12px;color:#1f2937">
+    <div style="max-width:600px;margin:0 auto;border:1px solid #e5e7eb;border-radius:10px;padding:26px;background:#ffffff">
+      <div style="text-align:center;border-bottom:1px solid #e5e7eb;padding-bottom:18px;margin-bottom:22px">
+        <h2 style="margin:0;color:#111827">SIGCMI</h2>
+        <p style="margin:6px 0 0;color:#6b7280;font-size:13px">Gestión de tu cuenta</p>
+      </div>
+      <h2 style="font-size:21px;color:#111827;margin:0 0 18px">${escaparHtml(titulo)}</h2>
+      <p style="font-size:15px;line-height:1.6">Hola, <strong>${escaparHtml(nombre)}</strong>.</p>
+      <p style="font-size:15px;line-height:1.6">${escaparHtml(mensaje)}</p>
+      <div style="text-align:center;margin:28px 0">
+        <a href="${escaparHtml(enlace)}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:14px 24px;border-radius:7px;font-size:14px;font-weight:bold">${escaparHtml(boton)}</a>
+      </div>
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px">
+        <p style="margin:0 0 6px;font-size:13px;font-weight:bold;color:#374151">Seguridad de tu cuenta</p>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:#4b5563">${escaparHtml(aviso)}</p>
+      </div>
+      <p style="font-size:12px;color:#6b7280;line-height:1.5;margin-top:22px">Si el botón no funciona, copia este enlace en tu navegador:</p>
+      <p style="font-size:12px;word-break:break-all;overflow-wrap:anywhere"><a href="${escaparHtml(enlace)}" style="color:#374151">${escaparHtml(enlace)}</a></p>
+      <hr style="border:0;border-top:1px solid #e5e7eb;margin-top:24px" />
+      <p style="font-size:11px;color:#9ca3af;text-align:center">Mensaje automático del sistema SIGCMI. Por favor, no respondas a este correo.</p>
+    </div>
+  </div>`;
 
+const emailRegistro = async ({ email, nombre, token }) => {
   try {
+    const enlace = `${obtenerUrlBase()}/confirmar/${encodeURIComponent(token)}`;
+    const mensaje = 'Tu cuenta ya está lista. Confirma tu correo electrónico para completar el registro en SIGCMI.';
+    const aviso = 'Si no creaste esta cuenta, puedes ignorar este mensaje.';
     await transporter.sendMail({
       from: "SIGCMI SENA <noreply@sigcmi.com>",
       to: email,
       subject: "Confirma tu cuenta de SIGCMI SENA",
-      text: "Confirma tu cuenta!",
-      html: `
-        <p>Hola ${nombre}, comprueba tu cuenta en SIGCMI SENA</p>
-        <p>Tu cuenta ya está lista, solo debes confirmar en el siguiente enlace: 
-           <a href="${process.env.BACKEND_URL}:${process.env.PORT}/confirmar/${token}">Confirmar cuenta</a>
-        </p>
-        <p>Si no creaste la cuenta, omite este correo</p>
-      `,
+      text: `Hola ${nombre}. ${mensaje} Confirmar cuenta: ${enlace}. ${aviso}`,
+      html: plantillaCuenta({ titulo: 'Confirma tu cuenta', nombre, mensaje, boton: 'Confirmar cuenta', enlace, aviso }),
     });
     console.log("👍 Correo de registro enviado correctamente");
   } catch (error) {
@@ -39,22 +59,17 @@ const emailRegistro = async (datos) => {
   }
 };
 
-const emailOlvidePassword = async (datos) => {
-  const { email, nombre, token } = datos;
-
+const emailOlvidePassword = async ({ email, nombre, token }) => {
   try {
+    const enlace = `${obtenerUrlBase()}/forgotPassword/${encodeURIComponent(token)}`;
+    const mensaje = 'Recibimos una solicitud para restablecer la contraseña de tu cuenta. Usa el siguiente botón para crear una nueva contraseña.';
+    const aviso = 'Si no solicitaste este cambio, ignora este correo. No compartas el enlace de recuperación con otras personas.';
     await transporter.sendMail({
       from: "SIGCMI SENA <noreply@sigcmi.com>",
       to: email,
       subject: "Restablecer contraseña de SIGCMI SENA",
-      text: "Restablecer contraseña!",
-      html: `
-        <p>Hola ${nombre}, restaura tu contraseña en SIGCMI SENA</p>
-        <p>Para cambiar la contraseña, solo debes seguir el siguiente enlace: 
-           <a href="${process.env.BACKEND_URL}:${process.env.PORT}/forgotPassword/${token}">Restablecer ahora</a>
-        </p>
-        <p>Si no la pediste, ignora el mensaje</p>
-      `,
+      text: `Hola ${nombre}. ${mensaje} Restablecer contraseña: ${enlace}. ${aviso}`,
+      html: plantillaCuenta({ titulo: 'Restablecer contraseña', nombre, mensaje, boton: 'Restablecer contraseña', enlace, aviso }),
     });
     console.log("👍 Correo de restablecimiento enviado correctamente");
   } catch (error) {
