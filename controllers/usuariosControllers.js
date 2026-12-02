@@ -1,3 +1,4 @@
+import { ocultarCorreo } from "../helpers/ocultarCorreo.js";
 import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { check, validationResult } from "express-validator";
 import { Op } from "sequelize";
@@ -244,7 +245,7 @@ const registrar = async (req, res) => {
         return res.render("templates/mensaje", {
             tituloPagina: "Cuenta Creada Correctamente",
             tipoMensaje: "registro",
-            correo: usuario.email,
+            correo: ocultarCorreo(usuario.email),
             mensaje: "Hemos enviado un correo de confirmación, presiona en el enlace para activar tu cuenta."
         });
 
@@ -345,7 +346,7 @@ const resetPassword = async (req, res) => {
     res.render("templates/mensaje", {
         tituloPagina: "Restablecer la contraseña",
         tipoMensaje: "recuperacion",
-        correo: usuario.email,
+        correo: ocultarCorreo(usuario.email),
         mensaje: "Hemos enviado un correo electrónico con las instrucciones."
     });
 };
