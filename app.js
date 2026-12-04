@@ -33,10 +33,15 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Favicon corporativo SIGCMI
+app.get('/favicon.ico', (req, res) => {
+  res.type('image/png').sendFile(path.join(__dirname, 'public', 'img', 'logo.png'));
+});
+
 app.set("view engine", "pug");
 app.set("views", path.join(__dirname, "views"));
 
-// Inyectar sesionSync.js y cabeceras anti-caché en vistas autenticadas
+// Inyectar favicon, sesionSync.js y cabeceras anti-caché en vistas
 app.use((req, res, next) => {
   const renderOriginal = res.render.bind(res);
 
@@ -63,11 +68,18 @@ app.use((req, res, next) => {
         return next(err);
       }
 
+      const faviconTag = '<link rel="icon" href="/img/logo.png" type="image/png">';
       const scriptTag = `<script src="/js/sesionSync.js" data-autenticado="${autenticado}"></script>`;
 
-      const htmlFinal = typeof html === "string" && html.includes("</body>")
-        ? html.replace("</body>", `  ${scriptTag}\n</body>`)
-        : `${html}\n${scriptTag}`;
+      let htmlFinal = typeof html === "string" ? html : String(html);
+
+      if (htmlFinal.includes("</head>") && !/<link[^>]+rel=["'][^"']*icon[^"']*["']/i.test(htmlFinal)) {
+        htmlFinal = htmlFinal.replace("</head>", `  ${faviconTag}\n</head>`);
+      }
+
+      htmlFinal = htmlFinal.includes("</body>")
+        ? htmlFinal.replace("</body>", `  ${scriptTag}\n</body>`)
+        : `${htmlFinal}\n${scriptTag}`;
 
       if (callback) return callback(null, htmlFinal);
       res.send(htmlFinal);
