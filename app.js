@@ -35,7 +35,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Favicon corporativo SIGCMI
 app.get('/favicon.ico', (req, res) => {
-  res.type('image/png').sendFile(path.join(__dirname, 'public', 'img', 'logo.png'));
+  res.type('image/png').sendFile(path.join(__dirname, 'public', 'img', 'favicon.png'));
 });
 
 app.set("view engine", "pug");
@@ -68,7 +68,7 @@ app.use((req, res, next) => {
         return next(err);
       }
 
-      const faviconTag = '<link rel="icon" href="/img/logo.png" type="image/png">';
+      const faviconTag = '<link rel="icon" href="/img/favicon.png" type="image/png">';
       const scriptTag = `<script src="/js/sesionSync.js" data-autenticado="${autenticado}"></script>`;
 
       let htmlFinal = typeof html === "string" ? html : String(html);
