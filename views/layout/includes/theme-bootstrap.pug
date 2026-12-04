@@ -1,0 +1,18 @@
+//- Run before stylesheets and body parsing, including hard reloads.
+script.
+  (() => {
+    const root = document.documentElement;
+    let theme = 'light', language = 'es';
+    try {
+      if (localStorage.getItem('sigcmi.theme') === 'dark') theme = 'dark';
+      const savedLanguage = localStorage.getItem('sigcmi.language');
+      if (['es','en','fr','de','pt'].includes(savedLanguage)) language = savedLanguage;
+    } catch (_) {}
+    root.dataset.sigTheme = theme;
+    root.dataset.sigBooting = 'true';
+    root.lang = language;
+  })();
+style.
+  html[data-sig-theme="dark"] { color-scheme: dark; background: #141922; color: #f0f3f8; }
+  html[data-sig-theme="light"] { color-scheme: light; }
+  html[data-sig-booting] *, html[data-sig-booting] *::before, html[data-sig-booting] *::after { transition: none !important; }

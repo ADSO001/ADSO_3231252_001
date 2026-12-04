@@ -2,11 +2,16 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include ../layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title= tituloPagina || pagina || 'SIGCMI'
     link(rel="stylesheet" href="/css/output.css")
     link(rel="stylesheet" href="/css/card-finishes.css")
     link(rel="stylesheet" href="/css/account-messages.css")
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body.sig-account-message
     main.mensaje-card
       img.sig-message-logo(src="/img/logo.png" alt="SIGCMI")

@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title Crear Cuenta Paciente - SIGCMI
     link(rel="stylesheet" href="/css/output.css")
@@ -12,6 +14,9 @@ html(lang="es")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body(class="m-0 p-0 box-border bg-white")
     div(class="flex min-h-screen flex-col md:flex-row")
 
@@ -20,7 +25,7 @@ html(lang="es")
         img(src="/img/doctor2.jpg", alt="Doctor", class="w-full h-full object-cover block")
 
       //- Zona del Formulario
-      div(class="w-full py-[40px] px-[20px] md:w-[60%] md:py-[50px] md:px-[80px]")
+      div(class="sig-auth-surface w-full py-[40px] px-[20px] md:w-[60%] md:py-[50px] md:px-[80px]")
 
         //- Cabecera: Botón Atrás y Logo
         div(class="flex justify-between items-center mb-[40px]")

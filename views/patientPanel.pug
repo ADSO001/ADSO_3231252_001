@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
     head
         meta(charset="UTF-8")
+        include layout/includes/theme-bootstrap.pug
+        link(rel="stylesheet" href="/css/preferences.css")
         meta(name="viewport" content="width=device-width, initial-scale=1.0")
         title SIGCMI - Portal del Paciente
         link(rel="stylesheet" href="/css/output.css")
@@ -114,6 +116,9 @@ html(lang="es")
                 .patient-history-actions { width: 100%; }
                 .patient-history-actions a { flex: 1; text-align: center; }
             }
+
+        script(src="/js/i18n-catalog.js")
+        script(src="/js/preferences.js")
 
     body.patient-body(class="m-0 p-0 text-gray-800")
         header.patient-header
@@ -253,10 +258,10 @@ html(lang="es")
                                     div.doctor-data
                                         div.doctor-data-row
                                             i(class="fa fa-envelope text-gray-400 w-[14px]")
-                                            span= medico.email
+                                            span(data-sig-i18n-ignore="true")= medico.email
                                         div.doctor-data-row
                                             i(class="fa fa-phone text-gray-400 w-[14px]")
-                                            span= medico.telefono
+                                            span(data-sig-i18n-ignore="true")= medico.telefono
                                         div.doctor-data-row
                                             i(class="fa fa-money-bill text-gray-400 w-[14px]")
                                             strong(class="text-gray-900")= medico.precio_consulta ? `$${medico.precio_consulta}` : 'N/A'
@@ -310,7 +315,7 @@ html(lang="es")
                                             span(class="font-bold text-gray-800 break-words")= cita.especialidad || (cita.medico && cita.medico.especialidad) || 'General'
                                         div(class="flex flex-wrap gap-x-2 min-w-0")
                                             span(class="text-gray-400 shrink-0") Motivo:
-                                            span(class="font-bold text-gray-800 break-words")= cita.motivo
+                                            span(class="font-bold text-gray-800 break-words", data-sig-i18n-ignore="true")= cita.motivo
                                 
                                 if cita.estado !== 'cancelada' && cita.estado !== 'completada'
                                     div.patient-appointment-actions
@@ -333,7 +338,7 @@ html(lang="es")
                                 div(class="flex flex-col md:flex-row md:items-start md:justify-between gap-3")
                                     div(class="min-w-0")
                                         p(class="text-[11px] uppercase font-bold tracking-wide text-gray-500 mb-1")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
-                                        h3(class="text-[16px] font-bold text-gray-900")= historia.diagnostico_principal || (historia.datos_clinicos && historia.datos_clinicos.diagnosticoPrincipal) || 'Atención médica'
+                                        h3(class="text-[16px] font-bold text-gray-900", data-sig-i18n-ignore=(historia.diagnostico_principal || (historia.datos_clinicos && historia.datos_clinicos.diagnosticoPrincipal) ? 'true' : null))= historia.diagnostico_principal || (historia.datos_clinicos && historia.datos_clinicos.diagnosticoPrincipal) || 'Atención médica'
                                         p(class="text-[13px] text-gray-600 mt-1")= historia.medico ? `Médico: Dr. ${historia.medico.nombre} ${historia.medico.apellido}${historia.medico.especialidad ? ' · ' + historia.medico.especialidad : ''}` : 'Médico: No disponible'
                                         p(class="text-[13px] text-gray-600 mt-1")= `Motivo: ${historia.motivo}`
                                         p(class="text-[13px] text-gray-600 mt-1")= `Código CIE-10: ${historia.codigo_cie10 || 'No registrado'}`

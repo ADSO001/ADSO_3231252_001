@@ -1,9 +1,11 @@
 doctype html
 html(lang="es")
   head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     link(rel="stylesheet" href="/css/admin-drawer.css")
     script(src="/js/admin-drawer.js" defer)
-    meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Pacientes
     link(rel="stylesheet" href="/css/output.css")
@@ -11,6 +13,9 @@ html(lang="es")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-white text-gray-800")
     div(class="flex flex-col md:flex-row min-h-screen")
@@ -91,7 +96,7 @@ html(lang="es")
                   div(class="flex items-center gap-[12px] mb-[15px]")
                     div(class="w-[45px] h-[45px] bg-[#e0e0e0] rounded-full flex items-center justify-center font-bold text-gray-800 text-[14px]")= iniciales
                     div
-                      h3(class="text-[15px] font-bold text-gray-900 m-0") #{paciente.nombre} #{paciente.apellido}
+                      h3(class="text-[15px] font-bold text-gray-900 m-0", data-sig-i18n-ignore="true") #{paciente.nombre} #{paciente.apellido}
                       span(class="text-[12px] text-gray-400 font-medium") #{edad} años
                   
                   div(class="text-[13px] text-gray-600 flex flex-col gap-[6px] mb-[20px]")

@@ -1,0 +1,73 @@
+/* Preferencias globales. No modifica dimensiones, márgenes ni tipografía de las vistas. */
+html[data-sig-theme="dark"] {
+  color-scheme: dark;
+  --sig-dark-page: #141922;
+  --sig-dark-surface: #1b222c;
+  --sig-dark-input: #252e3a;
+  --sig-dark-text: #f0f3f8;
+  --sig-dark-muted: #a9b6c8;
+  --sig-dark-border: #2d3540;
+  --sigcmi-ink: #f0f3f8;
+  --sigcmi-muted: #a9b6c8;
+  --sigcmi-border: #2d3540;
+  --sigcmi-surface: #1b222c;
+  --sigcmi-shadow: 0 18px 48px rgba(0,0,0,.25);
+  background: var(--sig-dark-page);
+  color: var(--sig-dark-text);
+}
+html[data-sig-theme="light"] { color-scheme: light; }
+html[data-sig-theme="dark"] body { background-color: var(--sig-dark-page) !important; color: var(--sig-dark-text); }
+/* Page background and cards must remain visually distinct. */
+html[data-sig-theme="dark"] :is(main.sig-admin-main, main[class~="bg-[#fafafa]"]) { background-color: var(--sig-dark-page) !important; }
+html[data-sig-theme="dark"] :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="date"],input[type="datetime-local"],input[type="time"],input[type="tel"],input[type="number"],textarea,select):not(.sig-preferences select) { background-color: var(--sig-dark-input) !important; }
+html[data-sig-theme="dark"] :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="date"],input[type="tel"],input[type="number"],textarea,select):focus-visible { outline-color: #82b3f4; }
+/* Authentication pages use a single neutral canvas, never a status color. */
+html[data-sig-theme="dark"] .sig-auth-surface { background-color: var(--sig-dark-page) !important; }
+html[data-sig-theme="dark"] img[src$="/logo.png"], html[data-sig-theme="dark"] img[src="logo.png"] { content: url('/img/logo-dark.png'); }
+html[data-sig-theme="dark"] .sig-auth-surface :is(input:not([type]),input[type="email"],input[type="password"],input[type="text"],input[type="date"],input[type="tel"],input[type="number"],select,textarea) { background-color: var(--sig-dark-input) !important; color: var(--sig-dark-text) !important; }
+html[data-sig-theme="dark"] .sig-auth-surface :is(input,select,textarea):focus-visible { outline: 2px solid #82b3f4; outline-offset: 2px; }
+html[data-sig-theme="dark"] .sig-auth-surface :is(button,a)[class~="bg-black"] { background-color: #34465e !important; color: #fff !important; }
+html[data-sig-theme="dark"] .sig-auth-surface :is(button,a)[class~="bg-black"]:hover { background-color: #40536d !important; }
+html[data-sig-theme="dark"] .sig-auth-surface a[class~="bg-gray-100"] { background-color: #252e3a !important; color: #f0f3f8 !important; }
+html[data-sig-theme="dark"] .sig-auth-surface a[class~="bg-gray-100"]:hover { background-color: #344254 !important; }
+html[data-sig-theme="dark"] .swal2-popup { background: var(--sig-dark-surface) !important; color: var(--sig-dark-text) !important; }
+html[data-sig-theme="dark"] .swal2-title, html[data-sig-theme="dark"] .swal2-html-container { color: var(--sig-dark-text) !important; }
+html[data-sig-theme="dark"] .swal2-input, html[data-sig-theme="dark"] .swal2-textarea, html[data-sig-theme="dark"] .swal2-select { background-color: var(--sig-dark-input) !important; color: var(--sig-dark-text) !important; border-color: var(--sig-dark-border) !important; }
+
+/* Las superficies del documento se ajustan individualmente por el motor de paleta. */
+html[data-sig-theme="dark"] :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="submit"]) { color-scheme: dark; }
+html[data-sig-theme="dark"] :is(input,textarea)::placeholder { color: #a9b6c8; opacity: 1; }
+/* La firma clínica se dibuja con tinta oscura; conservar su soporte blanco. */
+html[data-sig-theme="dark"] #firmaMedico, html[data-sig-theme="dark"] svg[data-sig-signature] { background: white !important; }
+.sig-preferences { position: fixed; inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) auto; z-index: 1100; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 13px; color: #172033; line-height: 1.4; }
+.sig-preferences, .sig-preferences * { box-sizing: border-box; }
+.sig-preferences button, .sig-preferences select { font: inherit; cursor: pointer; }
+.sig-preferences-trigger { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; margin-left: auto; padding: 7px 11px; background: #fff; color: #172033; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 3px 12px rgba(15,23,42,.14); }
+.sig-preferences-trigger svg { flex: none; width: 18px; height: 18px; }
+.sig-preferences-panel { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(254px, calc(100vw - 24px)); padding: 14px; background: #fff; color: #172033; border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 8px 28px rgba(15,23,42,.18); }
+.sig-preferences-panel[hidden] { display: none !important; }
+.sig-preferences-heading { font-weight: 700; margin: 0 0 10px; font-size: 14px; }
+.sig-preferences-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.sig-preferences-row select { width: 120px; min-height: 36px; border-radius: 7px; border: 1px solid #cbd5e1; padding: 5px 8px; background: #fff; color: #172033; }
+.sig-preferences :focus-visible { outline: 2px solid #5b9cf9; outline-offset: 3px; }
+html[data-sig-theme="dark"] .sig-preferences { color: #e5eaf2; }
+html[data-sig-theme="dark"] :is(.sig-preferences-panel,.sig-preferences-trigger,.sig-preferences-row select) { background: #192333; color: #e5eaf2; border-color: #2d3540; }
+@media (max-width: 480px) { .sig-preferences-trigger span { display: none; } .sig-preferences-trigger { padding: 9px; } }
+
+/* Landing page: clean neutral structural surfaces; preserve the original light design. */
+html[data-sig-theme="dark"] .sig-landing-body { background: var(--sig-dark-page) !important; }
+html[data-sig-theme="dark"] .sig-landing-body :is(header,footer,section,[class~="border-blue-100"],[class~="border-blue-100/90"],[class~="border-blue-200"]) { border-color: var(--sig-dark-border) !important; }
+html[data-sig-theme="dark"] .sig-landing-body :is(header,footer,#seguridad) { background-color: var(--sig-dark-page) !important; }
+html[data-sig-theme="dark"] .sig-landing-body :is(#funciones,#acerca) { background-color: #181e27 !important; }
+html[data-sig-theme="dark"] .sig-landing-body .sig-security-panel {
+  /* Do not rely on Tailwind's gradient stops: they differ between v3 and v4. */
+  background: linear-gradient(135deg,#202833 0%,#1b222c 50%,#1e2631 100%) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.14) !important;
+}
+html[data-sig-theme="dark"] .sig-landing-body :is(.sig-lift-card,.sig-security-panel [class~="bg-white/90"]) { background-color: #222a35 !important; }
+html[data-sig-theme="dark"] .sig-landing-body .sig-mainview-panel { background-color: var(--sig-dark-surface) !important; }
+html[data-sig-theme="dark"] .sig-landing-body [class~="bg-white/90"]:not(header) { background-color: var(--sig-dark-surface) !important; }
+html[data-sig-theme="dark"] .sig-landing-body .sig-security-panel [class~="bg-white/90"] { background-color: #242d38 !important; }
+html[data-sig-theme="dark"] .sig-landing-body [class~="bg-blue-100/60"],html[data-sig-theme="dark"] .sig-landing-body [class~="bg-sky-100/60"] { background-color: rgba(80,105,135,.08) !important; }
+html[data-sig-theme="dark"] .sig-landing-body [class~="bg-blue-50"] { background-color: #253243 !important; }
+html[data-sig-theme="dark"] .sig-landing-body a:focus-visible { outline-color: #82b3f4; }

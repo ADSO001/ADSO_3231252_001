@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
     head
         meta(charset="UTF-8")
+        include layout/includes/theme-bootstrap.pug
+        link(rel="stylesheet" href="/css/preferences.css")
         meta(name="viewport" content="width=device-width, initial-scale=1.0")
         title SIGCMI - Centro de Ayuda
         link(rel="stylesheet" href="/css/output.css")
@@ -83,6 +85,9 @@ html(lang="es")
                 .help-categories-grid { grid-template-columns: minmax(0, 1fr); }
                 .help-hero, .help-section, .help-support-card { padding: 20px 16px; }
             }
+
+        script(src="/js/i18n-catalog.js")
+        script(src="/js/preferences.js")
 
     body
         -

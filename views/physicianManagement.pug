@@ -1,9 +1,11 @@
 doctype html
 html(lang="es")
   head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     link(rel="stylesheet" href="/css/admin-drawer.css")
     script(src="/js/admin-drawer.js" defer)
-    meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Gestión de Médicos
     link(rel="icon", href="icono.png", type="image/png")
@@ -13,6 +15,9 @@ html(lang="es")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-white text-gray-800")
     div(class="flex flex-col md:flex-row min-h-screen")
@@ -97,10 +102,10 @@ html(lang="es")
                   div(class="flex flex-col gap-[10px] mb-[16px]")
                     div(class="flex items-center gap-[10px] text-[13px] text-gray-600")
                       i(data-lucide="mail", class="w-[16px] h-[16px] text-gray-500 shrink-0")
-                      span= medico.email
+                      span(data-sig-i18n-ignore="true")= medico.email
                     div(class="flex items-center gap-[10px] text-[13px] text-gray-600")
                       i(data-lucide="phone", class="w-[16px] h-[16px] text-gray-500 shrink-0")
-                      span= medico.telefono
+                      span(data-sig-i18n-ignore="true")= medico.telefono
                     div(class="flex items-center gap-[10px] text-[13px] text-gray-600")
                       i(data-lucide="calendar", class="w-[16px] h-[16px] text-gray-500 shrink-0")
                       strong(class="text-gray-900")= medico.precio_consulta ? `$${medico.precio_consulta}` : 'N/A'

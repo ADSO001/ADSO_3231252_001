@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Panel Médico
     link(rel="stylesheet" href="/css/output.css")
@@ -170,6 +172,9 @@ html(lang="es")
         .historia-acciones a { width: 100%; }
       }
 
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body.doctor-body(class="m-0 p-0 box-border text-gray-800")
     header.doctor-header(class="flex items-center justify-between")
       div.doctor-header-left
@@ -332,7 +337,7 @@ html(lang="es")
                     p.solicitud-detalle
                       i(class="fa-regular fa-envelope")
                       | #{(cita.paciente || {}).email || "No disponible"}
-                  p.solicitud-motivo= cita.motivo
+                  p.solicitud-motivo(data-sig-i18n-ignore="true")= cita.motivo
                 div.solicitud-acciones
                   form(action=`/medico/citas/${cita.id}/estado` method="POST" class="w-full" onsubmit="return decidirSolicitud(event, this, 'confirmada')")
                     input(type="hidden" name="_csrf" value=csrfToken)
@@ -380,7 +385,7 @@ html(lang="es")
                         span.cita-valor-secundario= cita.especialidad
                     div.cita-fila
                       span.cita-label Motivo:
-                      span.cita-valor-secundario= cita.motivo
+                      span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
@@ -428,7 +433,7 @@ html(lang="es")
                         span.cita-valor-secundario= cita.especialidad
                     div.cita-fila
                       span.cita-label Motivo:
-                      span.cita-valor-secundario= cita.motivo
+                      span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
                 if cita.estado === 'confirmada'
                   div.cita-acciones
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente

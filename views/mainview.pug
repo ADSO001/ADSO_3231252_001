@@ -1,11 +1,13 @@
 doctype html
 html(lang="es")
   head
-    link(rel="stylesheet" href="/css/landing-ui.css")
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    link(rel="stylesheet" href="/css/landing-ui.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title= tituloPagina ? tituloPagina : "SIGCMI - Sistema de Gestión Médica"
-    script(src="https://cdn.tailwindcss.com")
+    link(rel="stylesheet" href="/css/output.css")
     link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css", crossorigin="anonymous", referrerpolicy="no-referrer")
     style.
       html { scroll-behavior: smooth; }
@@ -25,6 +27,9 @@ html(lang="es")
       .sig-interactive-btn:hover .sig-btn-icon {
         transform: translateX(3px);
       }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="sig-landing-body m-0 p-0 box-border bg-white text-slate-800 min-h-screen flex flex-col justify-between font-sans selection:bg-[#102a72] selection:text-white")
     header(class="w-full bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-blue-100")
@@ -127,7 +132,7 @@ html(lang="es")
 
       //- SECCIÓN DE SEGURIDAD Y PROTECCIÓN DE CONTRASEÑAS
       section(id="seguridad", class="w-full bg-white py-14 px-6 border-t border-blue-100")
-        div(class="max-w-5xl mx-auto bg-gradient-to-br from-[#f8fbff] via-white to-blue-50/70 border border-blue-100 rounded-[28px] p-6 md:p-9 shadow-[0_14px_36px_rgba(16,42,114,.06)]")
+        div(class="sig-security-panel max-w-5xl mx-auto bg-gradient-to-br from-[#f8fbff] via-white to-blue-50/70 border border-blue-100 rounded-[28px] p-6 md:p-9 shadow-[0_14px_36px_rgba(16,42,114,.06)]")
           div(class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-7")
             div(class="flex items-start gap-4")
               div(class="w-12 h-12 rounded-2xl bg-[#173a96] text-white flex items-center justify-center text-lg shrink-0 shadow-sm")

@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport" content="width=device-width, initial-scale=1.0")
     meta(name="description" content="Respuesta de solicitudes de citas médicas en SIGCMI.")
     title SIGCMI - Gestión de solicitud
@@ -64,6 +66,9 @@ html(lang="es")
         .request-reason { grid-column: auto; }
         .request-heading { align-items: flex-start; }
       }
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body
     header.decision-header
       div.decision-header-inner
@@ -112,7 +117,7 @@ html(lang="es")
               p.field-value= cita.fecha
             div.decision-field
               p.field-label Motivo de consulta
-              p.field-value= cita.motivo || 'No especificado'
+              p.field-value(data-sig-i18n-ignore=(cita.motivo ? 'true' : null))= cita.motivo || 'No especificado'
             div.decision-field
               p.field-label Cita relacionada
               p.field-value= `${cita.fecha} · ${String(cita.hora).slice(0,5)}`
@@ -132,7 +137,7 @@ html(lang="es")
               p.field-value= cita.especialidad
             div.decision-field.request-reason
               p.field-label Motivo de consulta
-              p.field-value= cita.motivo || 'No especificado'
+              p.field-value(data-sig-i18n-ignore=(cita.motivo ? 'true' : null))= cita.motivo || 'No especificado'
           if decision === 'confirmada'
             div.decision-actions
               form(action=`/citas/responder-correo/${encodeURIComponent(token)}/confirmada` method="POST")

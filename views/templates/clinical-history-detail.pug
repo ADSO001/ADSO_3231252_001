@@ -2,12 +2,17 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include ../layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title= `${tituloPagina} - SIGCMI`
     link(rel="stylesheet" href="/css/output.css")
     link(rel="stylesheet" href="/css/card-finishes.css")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body(class="bg-gray-100 text-gray-800 min-h-screen")
     header(class="bg-white border-b border-gray-200 px-5 py-4")
       div(class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3")
@@ -31,7 +36,7 @@ html(lang="es")
             p(class="text-sm text-gray-600")= `${paciente.tipo_documento || ''} ${paciente.numero_documento || ''}`
             p(class="text-sm text-gray-600")= `Fecha de nacimiento: ${paciente.fecha_nacimiento || 'No registrada'}${edadPaciente !== null ? ' · Edad: ' + edadPaciente + ' años' : ''}`
             p(class="text-sm text-gray-600")= `Teléfono: ${paciente.telefono || 'No registrado'} · Emergencia: ${paciente.telefono_emergencia || 'No registrado'}`
-            p(class="text-sm text-gray-600")= paciente.email || 'Correo no registrado'
+            p(class="text-sm text-gray-600", data-sig-i18n-ignore=(paciente.email ? 'true' : null))= paciente.email || 'Correo no registrado'
           div
             p(class="text-xs uppercase tracking-wide text-gray-500 font-bold") Profesional responsable
             p(class="font-semibold")= `Dr. ${medico.nombre} ${medico.apellido}`
@@ -43,7 +48,7 @@ html(lang="es")
             p(class="font-semibold text-sm")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
           div
             p(class="text-xs text-gray-500") Motivo de consulta
-            p(class="font-semibold text-sm")= historia.motivo
+            p(class="font-semibold text-sm", data-sig-i18n-ignore="true")= historia.motivo
           div
             p(class="text-xs text-gray-500") Cita relacionada
             p(class="font-semibold text-sm")= historia.cita ? `${historia.cita.fecha} · ${historia.cita.hora}` : 'Registro histórico sin cita vinculada'
@@ -52,13 +57,13 @@ html(lang="es")
         div(class="grid grid-cols-1 md:grid-cols-2 gap-4")
           div
             p(class="text-xs text-gray-500") Diagnóstico principal
-            p(class="font-semibold whitespace-pre-line")= historia.diagnostico_principal || datos.diagnosticoPrincipal || 'No registrado'
+            p(class="font-semibold whitespace-pre-line", data-sig-i18n-ignore=(historia.diagnostico_principal || datos.diagnosticoPrincipal ? 'true' : null))= historia.diagnostico_principal || datos.diagnosticoPrincipal || 'No registrado'
           div
             p(class="text-xs text-gray-500") Código CIE-10
-            p(class="font-semibold")= historia.codigo_cie10 || datos.codigoCie10 || 'No registrado'
+            p(class="font-semibold", data-sig-i18n-ignore=(historia.codigo_cie10 || datos.codigoCie10 ? 'true' : null))= historia.codigo_cie10 || datos.codigoCie10 || 'No registrado'
           div(class="md:col-span-2")
             p(class="text-xs text-gray-500") Plan de manejo / tratamiento
-            p(class="whitespace-pre-line text-sm bg-gray-50 rounded-lg p-3")= datos.planTratamiento || historia.resolucion || 'No registrado'
+            p(class="whitespace-pre-line text-sm bg-gray-50 rounded-lg p-3", data-sig-i18n-ignore=(datos.planTratamiento || historia.resolucion ? 'true' : null))= datos.planTratamiento || historia.resolucion || 'No registrado'
       if secciones.length
         each seccion in secciones
           section(class="bg-white border border-gray-200 rounded-xl p-5 mb-4 shadow-sm")
@@ -67,21 +72,21 @@ html(lang="es")
               each campo in seccion.campos
                 div(class="min-w-0")
                   p(class="text-xs font-bold text-gray-500 mb-1")= campo.etiqueta
-                  p(class="text-sm whitespace-pre-line break-words")= campo.valor
+                  p(class="text-sm whitespace-pre-line break-words", data-sig-i18n-ignore="true")= campo.valor
       if !secciones.length && (!historia.datos_clinicos || !Object.keys(historia.datos_clinicos).length)
         section(class="bg-white border border-gray-200 rounded-xl p-5 mb-4 shadow-sm")
           h3(class="font-bold text-gray-900 mb-3") Registro anterior
           p(class="text-xs text-gray-500") Descripción
-          p(class="text-sm whitespace-pre-line mb-4")= historia.descripcion
+          p(class="text-sm whitespace-pre-line mb-4", data-sig-i18n-ignore="true")= historia.descripcion
           p(class="text-xs text-gray-500") Diagnóstico / resolución
-          p(class="text-sm whitespace-pre-line")= historia.resolucion
+          p(class="text-sm whitespace-pre-line", data-sig-i18n-ignore="true")= historia.resolucion
       section(class="bg-white border border-gray-200 rounded-xl p-5 mb-4 shadow-sm")
         h3(class="font-bold text-gray-900 mb-3") Firma del médico
         if datos.firmaMedico && Array.isArray(datos.firmaMedico.trazos)
-          svg(viewBox="0 0 600 180", xmlns="http://www.w3.org/2000/svg", role="img", aria-label="Firma manuscrita del médico", style="display:block;width:100%;max-width:420px;border:1px solid #cbd5e1;border-radius:8px;background:white;")
+          svg(data-sig-signature="true", viewBox="0 0 600 180", xmlns="http://www.w3.org/2000/svg", role="img", aria-label="Firma manuscrita del médico", style="display:block;width:100%;max-width:420px;border:1px solid #cbd5e1;border-radius:8px;background:white;")
             each trazo in datos.firmaMedico.trazos
               polyline(points=trazo.map(p => p.join(',')).join(' '), fill="none", stroke="#172554", stroke-width="2.5", stroke-linecap="round", stroke-linejoin="round")
-          p(class="text-sm font-bold mt-2")= datos.firmaMedico.nombre
+          p(class="text-sm font-bold mt-2", data-sig-i18n-ignore="true")= datos.firmaMedico.nombre
           p(class="text-sm text-gray-600") Registro profesional: #{datos.firmaMedico.registro || 'No registrado'}
           p(class="text-sm text-gray-600") Fecha: #{new Date(datos.firmaMedico.fecha).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}
         else

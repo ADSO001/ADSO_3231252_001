@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title= citaReprogramar ? 'Reprogramar Cita - SIGCMI' : 'Agendar Cita - SIGCMI'
     link(rel="stylesheet" href="/css/output.css")
@@ -9,6 +11,9 @@ html(lang="es")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-[#fafafa] text-gray-800 min-h-screen flex flex-col")
     
@@ -34,7 +39,7 @@ html(lang="es")
               span= `${citaReprogramar.fecha} a las ${String(citaReprogramar.hora).slice(0, 5)}`
             p(class="text-[12.5px] text-gray-500 m-0")
               strong Motivo: 
-              span= citaReprogramar.motivo
+              span(data-sig-i18n-ignore="true")= citaReprogramar.motivo
           a(href="/patientPanel" class="bg-gray-100 text-gray-700 px-[16px] py-[9px] rounded-[8px] font-bold text-[12.5px] no-underline hover:bg-gray-200 transition-colors self-start md:self-center shrink-0") Cancelar reprogramación
       else
         //- FILTRO DE MÉDICOS
@@ -227,7 +232,7 @@ html(lang="es")
           if citaReprogramar
             div(class="flex flex-col gap-[5px]")
               span(class="font-bold text-gray-700") Motivo de la consulta:
-              p(class="text-gray-700 bg-gray-50 p-[10px] rounded-[8px] m-0 text-[13px]")= citaReprogramar.motivo
+              p(class="text-gray-700 bg-gray-50 p-[10px] rounded-[8px] m-0 text-[13px]", data-sig-i18n-ignore="true")= citaReprogramar.motivo
           else
             div(class="flex flex-col gap-[5px]")
               label(for="motivo" class="font-bold text-gray-700") Motivo de la consulta:

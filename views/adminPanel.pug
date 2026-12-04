@@ -1,9 +1,11 @@
 doctype html
 html(lang="es")
   head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     link(rel="stylesheet" href="/css/admin-drawer.css")
     script(src="/js/admin-drawer.js" defer)
-    meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Panel Principal
     link(rel="stylesheet" href="/css/output.css")
@@ -12,6 +14,9 @@ html(lang="es")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-white text-gray-800")
     div(class="flex flex-col md:flex-row min-h-screen")
@@ -176,7 +181,7 @@ html(lang="es")
                   div(class="flex flex-col gap-[3px] flex-1")
                     span(class="font-bold text-[14px] text-gray-900") #{cita.paciente ? cita.paciente.nombre + ' ' + cita.paciente.apellido : 'Paciente desconocido'}
                     span(class="text-[12px] text-gray-500") Dr(a). #{cita.medico ? cita.medico.nombre + ' ' + cita.medico.apellido : 'Médico no asignado'}
-                    span(class="text-[12px] text-gray-400") #{cita.motivo}
+                    span(class="text-[12px] text-gray-400", data-sig-i18n-ignore="true") #{cita.motivo}
                   
                   div(class="text-[12px] text-gray-400 text-left md:text-right w-full md:w-[250px]")
                     //- Canal de confirmación o un guión

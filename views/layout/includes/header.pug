@@ -1,9 +1,14 @@
-doctype html
+doctype html(lang="es")
 html
   head
     meta(charset="UTF-8")
+    include theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
-    link(rel="stylesheet", href="css/output.css")
+    link(rel="stylesheet", href="/css/output.css")
     link(rel="stylesheet" href="/css/card-finishes.css")
-  
-    
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body
+    block content

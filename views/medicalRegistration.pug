@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport" content="width=device-width, initial-scale=1.0")
     title Registro Médico - SIGCMI
     link(rel="stylesheet" href="/css/output.css")
@@ -101,13 +103,16 @@ html(lang="es")
         .hm-time-controls, .hm-slots-list { align-items: flex-start; }
       }
 
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
   body(class="m-0 p-0 box-border bg-white")
     div(class="flex min-h-screen flex-col md:flex-row")
 
       div(class="relative w-full h-[300px] md:w-[40%] md:h-screen md:sticky md:top-0")
         img(src="img/doctor2.jpg" alt="Doctor" class="w-full h-full object-cover block")
 
-      div(class="w-full py-[40px] px-[20px] md:w-[60%] md:py-[50px] md:px-[80px]")
+      div(class="sig-auth-surface w-full py-[40px] px-[20px] md:w-[60%] md:py-[50px] md:px-[80px]")
 
         div(class="flex justify-between items-center mb-[40px]")
           a(href="/login" class="no-underline text-white bg-black px-[16px] py-[8px] rounded-[6px] text-[14px] flex items-center gap-[8px] font-medium")

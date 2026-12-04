@@ -2,9 +2,11 @@ include templates/accionesCuenta.pug
 doctype html
 html(lang="es")
   head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     link(rel="stylesheet" href="/css/admin-drawer.css")
     script(src="/js/admin-drawer.js" defer)
-    meta(charset="UTF-8")
     meta(name="viewport", content="width=device-width, initial-scale=1.0")
     title SIGCMI - Configuración
     link(rel="stylesheet" href="/css/output.css")
@@ -16,6 +18,9 @@ html(lang="es")
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-white text-gray-800")
     div(class="flex flex-col md:flex-row min-h-screen")
@@ -98,7 +103,7 @@ html(lang="es")
           each u in cuentas
             article.cuenta-item(class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm flex flex-col gap-2" data-rol=u.rol data-estado=u.estado_cuenta data-busqueda=(u.nombre+' '+u.apellido+' '+u.email).toLowerCase())
               h3(class="font-bold text-gray-900")= u.nombre+' '+u.apellido
-              p(class="text-sm text-gray-500 break-all")= u.email
+              p(class="text-sm text-gray-500 break-all", data-sig-i18n-ignore="true")= u.email
               p(class="text-sm text-gray-600")= u.rol === 'medico' ? 'Médico' : 'Paciente'
               +accionesCuenta(u)
         p#sinCuentas(role="status" class="text-sm text-gray-500 mt-4" hidden) No se encontraron cuentas con estos filtros.

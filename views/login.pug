@@ -2,6 +2,8 @@ doctype html
 html(lang="es")
   head
     meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
     meta(name="viewport" content="width=device-width, initial-scale=1.0")
     title SIGCMI - #{tituloPagina}
     link(rel="stylesheet" href="/css/output.css")
@@ -9,6 +11,9 @@ html(lang="es")
     link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
 
   body(class="m-0 p-0 box-border bg-white")
     
@@ -23,7 +28,7 @@ html(lang="es")
         img(src="img/doctor2.jpg" alt="Doctor" class="w-full h-full object-cover block")
 
       // Columna del Formulario
-      div(class="w-full py-[40px] px-[20px] md:w-[55%] lg:w-[50%] md:py-[50px] md:px-[80px] flex flex-col justify-center items-center bg-white")
+      div(class="sig-auth-surface w-full py-[40px] px-[20px] md:w-[55%] lg:w-[50%] md:py-[50px] md:px-[80px] flex flex-col justify-center items-center bg-white")
 
         div(class="w-full max-w-[400px] flex flex-col items-center")
 
