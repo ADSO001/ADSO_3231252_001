@@ -12,6 +12,7 @@ import { emailRegistro, emailOlvidePassword } from "../helpers/emails.js";
 const COOKIE_OPCIONES = {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/"
 };
 
@@ -96,7 +97,10 @@ const verPatientPanel = async (req, res) => {
         }
 
         const resultados = await Promise.allSettled([
-            Usuario.findAll({ where: condicionesMedicos }),
+            Usuario.findAll({
+                where: condicionesMedicos,
+                attributes: { exclude: ['password', 'token'] }
+            }),
             Usuario.findAll({
                 attributes: ['especialidad'],
                 where: {
@@ -567,7 +571,10 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
         let medicoSeleccionado = null;
 
         if (medicoIdEfectivo) {
-            medicoSeleccionado = await Usuario.findOne({where:{id:medicoIdEfectivo,rol:"medico",estado_aprobacion:"aprobado",estado_cuenta:"activa"}});
+            medicoSeleccionado = await Usuario.findOne({
+                where: { id: medicoIdEfectivo, rol: "medico", estado_aprobacion: "aprobado", estado_cuenta: "activa" },
+                attributes: { exclude: ['password', 'token'] }
+            });
             
             citasMedico = await Cita.findAll({
                 where: {

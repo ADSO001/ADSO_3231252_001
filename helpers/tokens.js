@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { randomBytes } from "node:crypto";
 
 const generarJWT = (datos) =>
     jwt.sign(
@@ -7,6 +8,6 @@ const generarJWT = (datos) =>
         { expiresIn: "7d" }
     );
 
-const generarId = () => Math.random().toString(32).substring(2) + Date.now().toString(32);
+const generarId = () => randomBytes(24).toString("hex");
 
 export { generarJWT, generarId };

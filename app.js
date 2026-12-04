@@ -3,6 +3,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import csurf from "csurf";
 import cookieParser from "cookie-parser";
+import protegerRuta from "./middleware/protegerRuta.js";
+import { esAdministrador } from "./helpers/roles.js";
+import { Usuario } from "./models/index.js";
 import usuariosRouter from "./routes/usuariosRoutes.js";
 import medicalRouter from "./routes/medicalRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
@@ -12,23 +15,67 @@ import superadminRouter from "./routes/superadminRoutes.js";
 import perfilRouter from "./routes/perfilRoutes.js";
 
 const app = express();
+app.disable("x-powered-by");
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Cabeceras básicas de seguridad HTTP
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// Excepción de CSRF para multipart/form-data y para el Webhook externo de Meta WhatsApp
+const csrfProtection = csurf({ cookie: true });
+
+// Excepción de CSRF únicamente para POST /medicalRegistration multipart (se valida tras Multer)
+// y para el Webhook externo de Meta WhatsApp
 app.use((req, res, next) => {
-  if (
-    (!/^\/superadmin(?:\/|$)/i.test(req.path) && req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) ||
-    req.path === '/webhook/whatsapp'
-  ) {
+  const esRegistroMedicoMultipart =
+    req.method === 'POST' &&
+    req.path === '/medicalRegistration' &&
+    Boolean(req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data'));
+
+  if (esRegistroMedicoMultipart || req.path === '/webhook/whatsapp') {
     return next();
   }
-  csurf({ cookie: true })(req, res, next);
+  return csrfProtection(req, res, next);
+});
+
+// Proteger documentos subidos antes de servir archivos estáticos públicos
+app.use('/uploads/documentos', protegerRuta, async (req, res, next) => {
+  const nombreArchivo = path.basename(req.path || '');
+  if (!nombreArchivo || nombreArchivo === '.' || nombreArchivo === '..') {
+    return res.status(400).send('Archivo no válido.');
+  }
+
+  if (esAdministrador(req.usuario?.rol)) {
+    return next();
+  }
+
+  if (path.extname(nombreArchivo).toLowerCase() === '.pdf') {
+    return res.status(403).send('No tienes autorización para acceder a este documento.');
+  }
+
+  try {
+    const esDocumentoVerificacion = await Usuario.findOne({
+      where: { documento_verificacion: nombreArchivo },
+      attributes: ['id']
+    });
+    if (esDocumentoVerificacion) {
+      return res.status(403).send('No tienes autorización para acceder a este documento.');
+    }
+    return next();
+  } catch (error) {
+    console.error('Error al verificar permisos del documento:', error.message);
+    return res.status(500).send('No fue posible validar el acceso al archivo.');
+  }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
