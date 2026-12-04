@@ -27,7 +27,7 @@ router.get('/admin/configuracion', protegerRuta, rutaAdmin, async (req,res) => {
     } catch(error){ console.error('Error al consultar cuentas:',error.message); return res.status(500).send('No fue posible consultar las cuentas. Inténtalo nuevamente.'); }
 });
 router.get('/admin/historias-archivadas', protegerRuta, rutaAdmin, async (req,res)=>{
-    try { const historias=await HistoriaClinica.findAll({where:{[Op.or]:[{paciente_id:null},{medico_id:null}]},order:[['fecha_elaboracion','DESC']]}); return res.render('historiasArchivadas',{...filtrarHistoriasArchivadas(historias, req.query.medico),usuario:req.usuario}); } catch(error) { return res.status(500).send('No fue posible consultar las historias archivadas.'); }
+    try { const historias=await HistoriaClinica.findAll({where:{[Op.or]:[{paciente_id:null},{medico_id:null}]},order:[['fecha_elaboracion','DESC']]}); return res.render('historiasArchivadas',{...filtrarHistoriasArchivadas(historias, req.query.medico),usuario:req.usuario,eliminado:req.query.eliminado === "1"}); } catch(error) { return res.status(500).send('No fue posible consultar las historias archivadas.'); }
 });
 router.post('/admin/cuentas/:id/estado', protegerRuta,rutaAdmin,async(req,res)=>{
     const accion=req.body.accion;

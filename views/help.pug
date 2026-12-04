@@ -94,8 +94,8 @@ html(lang="es")
             const rolActual = usuario ? usuario.rol : 'invitado';
             const esMedico = rolActual === 'medico';
             const esPaciente = rolActual === 'paciente';
-            const rutaVolver = esMedico ? '/medicalPanel' : (esPaciente ? '/patientPanel' : (rolActual === 'admin' ? '/adminPanel' : '/login'));
-            const textoVolver = esMedico ? 'Volver al Panel Médico' : (esPaciente ? 'Volver al Panel' : (rolActual === 'admin' ? 'Volver al Panel Admin' : 'Ir a Iniciar Sesión'));
+            const rutaVolver = esMedico ? '/medicalPanel' : (esPaciente ? '/patientPanel' : (['admin', 'superadmin'].includes(rolActual) ? '/adminPanel' : '/login'));
+            const textoVolver = esMedico ? 'Volver al Panel Médico' : (esPaciente ? 'Volver al Panel' : (['admin', 'superadmin'].includes(rolActual) ? 'Volver al Panel Admin' : 'Ir a Iniciar Sesión'));
 
         //- CABECERA
         header.help-header

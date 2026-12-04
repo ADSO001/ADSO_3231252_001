@@ -8,6 +8,7 @@ import medicalRouter from "./routes/medicalRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import citaRouter from "./routes/citaRoutes.js";
 import historiaClinicaRouter from "./routes/historiaClinicaRoutes.js";
+import superadminRouter from "./routes/superadminRoutes.js";
 import perfilRouter from "./routes/perfilRoutes.js";
 
 const app = express();
@@ -22,7 +23,7 @@ app.use(cookieParser());
 // Excepción de CSRF para multipart/form-data y para el Webhook externo de Meta WhatsApp
 app.use((req, res, next) => {
   if (
-    (req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) ||
+    (!/^\/superadmin(?:\/|$)/i.test(req.path) && req.headers['content-type'] && req.headers['content-type'].includes('multipart/form-data')) ||
     req.path === '/webhook/whatsapp'
   ) {
     return next();
@@ -81,6 +82,7 @@ app.get('/', (req, res) => {
   res.send('Hello World!');
 });
 
+app.use("/", superadminRouter);
 app.use("/", perfilRouter);
 app.use("/", usuariosRouter);
 app.use("/", medicalRouter);

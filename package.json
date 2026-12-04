@@ -11,7 +11,8 @@
     "css": "tailwindcss -i ./public/css/input.css -o ./public/css/output.css --watch",
     "seed": "node seed/seeder.js",
     "build:css": "tailwindcss -i ./src/css/app.css -o ./public/css/output.css --minify",
-    "seed:demo": "node seed/demoSeeder.js"
+    "seed:demo": "node seed/demoSeeder.js",
+    "seed:superadmin": "node seed/superadminSeeder.js"
   },
   "keywords": [],
   "author": "",

@@ -41,7 +41,7 @@ html(lang="es")
             i(data-lucide="users", class="w-[20px] h-[20px]")
             | Pacientes
 
-          a(href="/physicianManagement  ", class="flex items-center gap-[10px] px-[15px] py-[8px] text-[#555555] rounded-[10px] text-[14px] font-bold bg-[#f5f5f5] hover:bg-[#e8e8e8] no-underline transition-colors")
+          a(href="/physicianManagement", class="flex items-center gap-[10px] px-[15px] py-[8px] text-[#555555] rounded-[10px] text-[14px] font-bold bg-[#f5f5f5] hover:bg-[#e8e8e8] no-underline transition-colors")
             i(data-lucide="stethoscope", class="w-[20px] h-[20px]")
             | Médicos
 
@@ -62,10 +62,10 @@ html(lang="es")
             div(class="w-[35px] h-[35px] rounded-full bg-black text-white flex items-center justify-center")
               i(data-lucide="user", class="w-[20px] h-[20px]")
             div(class="flex flex-col")
-              span(class="text-[14px] font-bold text-gray-900") Admin
-              span(class="text-[12px] text-gray-500") Administrador
+              span(class="text-[14px] font-bold text-gray-900")= usuario ? usuario.nombre : "Admin"
+              span(class="text-[12px] text-gray-500")= usuario && usuario.rol === "superadmin" ? "Superadmin" : "Administrador"
 
-          a(href="/login", class="no-underline")
+          a(href="/cerrar-sesion", class="no-underline")
             button(type="button", class="bg-black text-white px-[15px] py-[10px] rounded-[20px] flex items-center justify-center gap-[10px] font-bold text-[14px] w-fit cursor-pointer hover:opacity-80 transition-opacity border-none")
               i(data-lucide="log-out", class="w-[18px] h-[18px]")
               | Cerrar sesión
@@ -77,6 +77,9 @@ html(lang="es")
         header(class="mb-[25px]")
           h2(class="text-[22px] font-bold mb-[5px] text-gray-900") Agenda de Citas
           p(class="text-[14px] text-gray-500 m-0") Gestiona todas las citas médicas del centro
+
+        if eliminado
+          p(role="status" class="text-sm text-green-700 font-semibold mb-4") Cita eliminada correctamente.
 
         //- BARRA DE FILTROS
         section(class="flex flex-col sm:flex-row gap-[15px] mb-[30px] items-stretch sm:items-center")
@@ -122,6 +125,11 @@ html(lang="es")
                       p(class="mb-[6px] text-[14px]")
                         span(class="text-gray-500") Médico: 
                         span(class="font-semibold text-gray-900")= cita.medico ? `Dr. ${cita.medico.nombre} ${cita.medico.apellido}` : 'No asignado'
+                  if usuario && usuario.rol === 'superadmin'
+                    div(class="flex justify-end mt-3")
+                      a(href=`/superadmin/citas/${cita.id}/eliminar` class="inline-flex items-center gap-2 border border-red-200 text-red-700 rounded-lg px-4 py-2 text-sm font-semibold no-underline")
+                        i(data-lucide="trash-2" class="w-[16px] h-[16px]")
+                        | Eliminar cita
             else
               div(class="p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded-lg")
                 p(class="font-medium") No hay citas registradas en el sistema.

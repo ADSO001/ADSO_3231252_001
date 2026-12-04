@@ -1,3 +1,4 @@
+import { esAdministrador } from '../helpers/roles.js';
 import { validarFirmaClinica } from '../helpers/firmaClinica.js';
 import { Op } from 'sequelize';
 import { Cita, HistoriaClinica, Usuario } from '../models/index.js';
@@ -43,6 +44,11 @@ export const guardarHistoriaClinica = async (req, res) => {
     if (!cita) {
       await transaccion.rollback();
       return res.status(404).json({ error: 'Cita no encontrada o no autorizada.' });
+    }
+
+    if (cita.estado !== 'confirmada') {
+      await transaccion.rollback();
+      return res.status(409).json({ error: 'Solo se puede finalizar una cita confirmada.' });
     }
 
     const existente = await HistoriaClinica.findOne({ where: { cita_uuid: cita.id }, transaction: transaccion });
@@ -96,7 +102,7 @@ export const guardarHistoriaClinica = async (req, res) => {
 };
 
 const puedeConsultarHistoria = async (usuario, historia) => {
-  if (usuario.rol === 'admin') return true; // Autorización total para administradores
+  if (esAdministrador(usuario.rol)) return true; // Autorización total para administradores
   if (usuario.rol === 'paciente') return historia.paciente_id === usuario.id;
   if (usuario.rol === 'medico') {
     if (historia.medico_id === usuario.id) return true;

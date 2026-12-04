@@ -38,6 +38,8 @@ html(lang="es")
             h2(class="text-[24px] font-bold mb-[5px] text-gray-900") Expediente: #{paciente.nombre} #{paciente.apellido}
             p(class="text-[14px] text-gray-500 m-0") #{paciente.tipo_documento} #{paciente.numero_documento}
         
+        if eliminado
+          p(role="status" class="text-sm text-green-700 font-semibold mb-4") Historia clínica eliminada correctamente.
         div(class="grid grid-cols-1 lg:grid-cols-3 gap-[20px]")
           
           //- COLUMNA IZQUIERDA: Info Personal e Historias Clínicas
@@ -66,6 +68,10 @@ html(lang="es")
                       p(class="text-[12px] text-gray-400 mb-[5px]") Fecha: #{new Date(historia.fecha_elaboracion).toLocaleDateString('es-CO')}
                       p(class="text-[13px] font-bold text-gray-800 m-0 mb-[2px]") Motivo: #{historia.motivo}
                       p(class="text-[13px] text-gray-600 m-0 truncate") Diagnóstico: #{historia.diagnostico_principal || 'No especificado'}
+                      div(class="flex flex-wrap gap-2 mt-3")
+                        a(href=`/historia-clinica/${historia.id}` class="text-sm font-semibold text-blue-600 no-underline") Ver Historia
+                        if usuario && usuario.rol === 'superadmin'
+                          a(href=`/superadmin/historias/${historia.id}/eliminar` class="text-sm font-semibold text-red-700 no-underline") Eliminar historia clínica
               else
                 p(class="text-[13px] text-gray-500 italic") No hay historias clínicas registradas.
 

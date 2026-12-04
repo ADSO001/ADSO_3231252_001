@@ -1,3 +1,4 @@
+import { esAdministrador } from '../helpers/roles.js';
 import { ocultarCorreo } from "../helpers/ocultarCorreo.js";
 import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { check, validationResult } from "express-validator";
@@ -17,7 +18,7 @@ const COOKIE_OPCIONES = {
 const DURACION_COOKIE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 
 const redirigirPorRol = (res, rol) => {
-    if (rol === "admin") return res.redirect("/adminPanel");
+    if (esAdministrador(rol)) return res.redirect("/adminPanel");
     if (rol === "medico") return res.redirect("/medicalPanel");
     return res.redirect("/patientPanel");
 };

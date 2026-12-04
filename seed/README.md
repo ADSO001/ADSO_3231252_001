@@ -38,3 +38,7 @@ El comando usa la base de datos configurada en `.env`, pero **no ejecuta `sync`,
 Los médicos se crean con estado aprobado para que aparezcan en el buscador del paciente. El script no genera historias clínicas, diagnósticos ni tratamientos falsos.
 
 Los usuarios se agregan a la base de datos y no se borran automáticamente. Para evitar duplicados, cada ejecución genera un sello único para los correos y documentos.
+
+## Superadmin
+
+Consulta [SUPERADMIN.md](../SUPERADMIN.md) para crear la segunda cuenta administrativa de forma segura.

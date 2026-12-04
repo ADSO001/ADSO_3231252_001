@@ -1,7 +1,9 @@
+import { esAdministrador } from '../helpers/roles.js';
+
 
 const rutaAdmin = (req, res, next) => {
     // req.usuario fue cargado previamente por el middleware protegerRuta
-    if (req.usuario && req.usuario.rol === 'admin') {
+    if (req.usuario && esAdministrador(req.usuario.rol)) {
         return next();
     }
 

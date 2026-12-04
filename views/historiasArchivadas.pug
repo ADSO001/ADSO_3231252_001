@@ -62,7 +62,7 @@ html(lang="es")
               i(data-lucide="user", class="w-[20px] h-[20px]")
             div(class="flex flex-col")
               span(class="text-[14px] font-bold text-gray-900") #{usuario ? usuario.nombre : 'Admin'}
-              span(class="text-[12px] text-gray-500") Administrador
+              span(class="text-[12px] text-gray-500")= usuario && usuario.rol === "superadmin" ? "Superadmin" : "Administrador"
           
           a(href="/cerrar-sesion", class="no-underline")
             button(type="button", class="bg-black text-white px-[15px] py-[10px] rounded-[20px] flex items-center justify-center gap-[10px] font-bold text-[14px] w-fit cursor-pointer hover:opacity-80 transition-opacity border-none")
@@ -76,6 +76,8 @@ html(lang="es")
             | Volver a Configuración
           h2(class="text-[24px] font-bold mb-[5px]") Historias clínicas archivadas
           p(class="text-[14px] text-gray-500") Consulta los registros clínicos conservados después de eliminar una cuenta.
+        if eliminado
+          p(role="status" class="text-sm text-green-700 font-semibold mb-4") Historia clínica eliminada correctamente.
         section.archivo-resumen(class="bg-white border border-gray-200 rounded-xl p-5 mb-6")
           div.archivo-icono
             i(data-lucide="archive" aria-hidden="true")
@@ -117,6 +119,10 @@ html(lang="es")
                 p
                   strong Fecha de elaboración: 
                   | #{h.fecha_elaboracion ? new Date(h.fecha_elaboracion).toLocaleDateString('es-CO', {timeZone:'America/Bogota'}) : 'Sin fecha registrada'}
+              div(class="flex flex-wrap gap-2 mt-3")
+                a(href=`/historia-clinica/${h.id}` class="text-sm font-semibold text-blue-600 no-underline") Ver Historia
+                if usuario && usuario.rol === 'superadmin'
+                  a(href=`/superadmin/historias/${h.id}/eliminar` class="text-sm font-semibold text-red-700 no-underline") Eliminar historia clínica
           else
             section.archivo-vacio(class="bg-white border border-gray-200 rounded-xl p-5")
               div.archivo-icono

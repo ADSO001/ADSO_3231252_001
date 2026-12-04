@@ -9,8 +9,8 @@ Cita.belongsTo(Usuario, { foreignKey: { name: 'paciente_id', allowNull: true }, 
 Cita.belongsTo(Usuario, { foreignKey: { name: 'medico_id', allowNull: true }, onDelete: 'SET NULL', as: 'medico' });
 
 // Historias clínicas: las nuevas se relacionan con el UUID de la cita.
-Cita.hasOne(HistoriaClinica, { foreignKey: 'cita_uuid', sourceKey: 'id', as: 'historia' });
-HistoriaClinica.belongsTo(Cita, { foreignKey: 'cita_uuid', targetKey: 'id', as: 'cita' });
+Cita.hasOne(HistoriaClinica, { foreignKey: 'cita_uuid', sourceKey: 'id', onDelete: 'SET NULL', onUpdate: 'CASCADE', as: 'historia' });
+HistoriaClinica.belongsTo(Cita, { foreignKey: 'cita_uuid', targetKey: 'id', onDelete: 'SET NULL', onUpdate: 'CASCADE', as: 'cita' });
 
 Usuario.hasMany(HistoriaClinica, { foreignKey: { name: 'paciente_id', allowNull: true }, onDelete: 'SET NULL', as: 'historiasPaciente' });
 HistoriaClinica.belongsTo(Usuario, { foreignKey: { name: 'paciente_id', allowNull: true }, onDelete: 'SET NULL', as: 'paciente' });
