@@ -99,6 +99,7 @@ app.use((req, res, next) => {
     }
 
     const autenticado = Boolean(req.usuario);
+    const rolUsuario = req.usuario?.rol || "";
 
     if (autenticado) {
       res.set({
@@ -116,7 +117,7 @@ app.use((req, res, next) => {
       }
 
       const faviconTag = '<link rel="icon" href="/img/favicon.png" type="image/png">';
-      const scriptTag = `<script src="/js/sesionSync.js" data-autenticado="${autenticado}"></script>`;
+      const scriptTag = `<script src="/js/sesionSync.js" data-autenticado="${autenticado}" data-rol="${rolUsuario}"></script>`;
 
       let htmlFinal = typeof html === "string" ? html : String(html);
 
