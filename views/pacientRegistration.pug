@@ -85,7 +85,8 @@ html(lang="es")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Email
-              input(type="email", name="email", maxlength="254", placeholder="Ingrese su correo electrónico", value=usuario ? usuario.email : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input#email(type="email", name="email", maxlength="254", list="sugerencias-correo", placeholder="carlos.perez@gmail.com", value=usuario ? usuario.email : '', class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              datalist#sugerencias-correo
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Número de teléfono
@@ -146,3 +147,39 @@ html(lang="es")
             button(type="submit", class="w-full bg-black text-white py-[16px] border-none rounded-[8px] text-[16px] font-bold cursor-pointer flex justify-center items-center gap-[10px] hover:bg-gray-800 transition-colors")
               i(class="fa fa-user-plus")
               |  Crear cuenta
+
+    script.
+      (function () {
+        const inputEmail = document.getElementById('email');
+        const datalist = document.getElementById('sugerencias-correo');
+        if (!inputEmail || !datalist) return;
+
+        const dominios = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];
+
+        const actualizarSugerencias = () => {
+          const valor = inputEmail.value.trim();
+          datalist.innerHTML = '';
+
+          if (!valor || valor.includes(' ')) return;
+
+          const partes = valor.split('@');
+          if (partes.length > 2 || !partes[0]) return;
+
+          const usuario = partes[0];
+          const dominioEscrito = (partes[1] || '').toLowerCase();
+
+          const coincidencias = dominios.filter((d) => d.startsWith(dominioEscrito));
+          if (coincidencias.length === 1 && `${usuario}@${coincidencias[0]}` === valor.toLowerCase()) {
+            return;
+          }
+
+          for (const dominio of coincidencias) {
+            const option = document.createElement('option');
+            option.value = `${usuario}@${dominio}`;
+            datalist.appendChild(option);
+          }
+        };
+
+        inputEmail.addEventListener('input', actualizarSugerencias);
+        actualizarSugerencias();
+      })();

@@ -48,11 +48,23 @@ const formularioLogin = async (req, res) => {
     if (req.cookies?._token) {
         res.clearCookie("_token", COOKIE_OPCIONES);
     }
+    if (req.cookies?._ultima_actividad) {
+        res.clearCookie("_ultima_actividad", COOKIE_OPCIONES);
+    }
+
+    let erroresLogin;
+    if (req.query.estado === "inactiva") {
+        erroresLogin = [{ msg: "Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación." }];
+    } else if (req.query.estado === "eliminada") {
+        erroresLogin = [{ msg: "Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI." }];
+    } else if (req.query.motivo === "inactividad") {
+        erroresLogin = [{ msg: "Tu sesión se cerró automáticamente por inactividad para proteger tu información." }];
+    }
 
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.render("login", {
-        autenticado: true,
-        errores: req.query.estado === "inactiva" ? [{msg:"Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación."}] : req.query.estado === "eliminada" ? [{msg:"Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI."}] : undefined,
+        autenticado: false,
+        errores: erroresLogin,
         tituloPagina: "Inicio de Sesión",
         csrfToken: req.csrfToken()
     });
@@ -60,7 +72,9 @@ const formularioLogin = async (req, res) => {
 
 const cerrarSesion = (req, res) => {
     res.clearCookie("_token", COOKIE_OPCIONES);
-    return res.redirect("/login");
+    res.clearCookie("_ultima_actividad", COOKIE_OPCIONES);
+    const motivo = req.query?.motivo === "inactividad" ? "?motivo=inactividad" : "";
+    return res.redirect(`/login${motivo}`);
 };
 
 const formularioRegistro = async (req, res) => {
@@ -446,12 +460,13 @@ const autenticar = async (req, res) => {
 
     if (!cuentaActiva(usuario)) {
         res.clearCookie("_token", COOKIE_OPCIONES);
+        res.clearCookie("_ultima_actividad", COOKIE_OPCIONES);
         const correcta = await usuario.verificarPassword(password);
         const msg = !correcta ? "Contraseña incorrecta" : usuario.estado_cuenta === "inactiva" ? "Tu cuenta está desactivada. Comunícate con el administrador de SIGCMI para solicitar su reactivación. No necesitas crear una cuenta nueva." : "Tu cuenta fue eliminada y ya no tiene acceso a SIGCMI. Comunícate con el administrador si necesitas ayuda.";
         return res.render("login", { tituloPagina: "Iniciar Sesión", csrfToken: req.csrfToken(), errores: [{ msg }] });
     }
 
-if (!usuario.confirmado) {
+    if (!usuario.confirmado) {
         const DOS_HORAS_MS = 2 * 60 * 60 * 1000;
         const tiempoTranscurrido = Date.now() - new Date(usuario.createdAt).getTime();
 
@@ -498,6 +513,7 @@ if (!usuario.confirmado) {
         ...COOKIE_OPCIONES,
         maxAge: DURACION_COOKIE_MS
     });
+    res.cookie("_ultima_actividad", String(Date.now()), COOKIE_OPCIONES);
 
     return redirigirPorRol(res, usuario.rol);
 };
@@ -603,18 +619,41 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
         res.redirect("/patientPanel");
     }
 };
+
 const verificarSesion = async (req, res) => {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     try {
         const decoded = jwt.verify(req.cookies?._token, process.env.JWT_SECRET);
-        const usuario = await Usuario.findByPk(decoded.id, {attributes:['id','estado_cuenta']});
-        if (cuentaActiva(usuario)) return res.json({activa:true});
-        res.clearCookie('_token', COOKIE_OPCIONES);
-        return res.status(401).json({activa:false, estado:usuario?.estado_cuenta});
+        const usuario = await Usuario.findByPk(decoded.id, { attributes: ['id', 'rol', 'estado_cuenta'] });
+        if (!cuentaActiva(usuario)) {
+            res.clearCookie('_token', COOKIE_OPCIONES);
+            res.clearCookie('_ultima_actividad', COOKIE_OPCIONES);
+            return res.status(401).json({ activa: false, estado: usuario?.estado_cuenta });
+        }
+
+        const limiteMs = esAdministrador(usuario.rol) || usuario.rol === 'medico'
+            ? 15 * 60 * 1000
+            : 25 * 60 * 1000;
+
+        const ultimaActividad = Number(req.cookies?._ultima_actividad || 0);
+        if (ultimaActividad > 0 && Date.now() - ultimaActividad > limiteMs) {
+            res.clearCookie('_token', COOKIE_OPCIONES);
+            res.clearCookie('_ultima_actividad', COOKIE_OPCIONES);
+            return res.status(401).json({ activa: false, motivo: 'inactividad' });
+        }
+
+        if (req.query?.activo === '1' || !ultimaActividad) {
+            res.cookie('_ultima_actividad', String(Date.now()), COOKIE_OPCIONES);
+        }
+
+        return res.json({ activa: true, rol: usuario.rol, limiteMs });
     } catch {
-        return res.status(401).json({activa:false});
+        res.clearCookie('_token', COOKIE_OPCIONES);
+        res.clearCookie('_ultima_actividad', COOKIE_OPCIONES);
+        return res.status(401).json({ activa: false });
     }
 };
+
 const verAyuda = async (req, res) => {
     const usuarioActivo = await obtenerUsuarioActivo(req);
     return res.render("help", {
