@@ -1,7 +1,7 @@
 
 <div align="center">
 
-  <img src="https://github.com/user-attachments/assets/6a71915d-c543-4c64-80f3-f32e8bbf1884" alt="SIGCMI Logo" width="248" />
+  <img src="https://github.com/user-attachments/assets/6a71915d-c543-4c64-80f3-f32e8bbf1884" alt="SIGCMI Logo" width="140" />
 
   # SIGCMI
 
