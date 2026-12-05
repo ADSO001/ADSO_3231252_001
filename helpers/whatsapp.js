@@ -117,7 +117,16 @@ const formatearHoraNatural = (hora) => {
     return `${horas12}:${minutos} ${periodo}`;
 };
 
-const enviarTextoWhatsApp = async (telefono, mensaje) => {
+// Meta rechaza parámetros de plantilla vacíos o con saltos de línea/tabulaciones
+const sanitizarParametro = (valor, respaldo = 'No especificado') => {
+    const limpio = String(valor ?? '')
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    return limpio || respaldo;
+};
+
+const enviarPlantillaWhatsApp = async (telefono, nombrePlantilla, parametros = []) => {
     const token = process.env.WHATSAPP_TOKEN;
     const phoneId = process.env.WHATSAPP_PHONE_ID;
     const version = process.env.WHATSAPP_VERSION || 'v21.0';
@@ -145,8 +154,20 @@ const enviarTextoWhatsApp = async (telefono, mensaje) => {
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
         to: numeroDestino,
-        type: 'text',
-        text: { body: mensaje }
+        type: 'template',
+        template: {
+            name: nombrePlantilla,
+            language: { code: 'es_CO' },
+            components: [
+                {
+                    type: 'body',
+                    parameters: parametros.map((texto) => ({
+                        type: 'text',
+                        text: sanitizarParametro(texto)
+                    }))
+                }
+            ]
+        }
     });
 
     const maxIntentos = 3;
@@ -165,11 +186,11 @@ const enviarTextoWhatsApp = async (telefono, mensaje) => {
 
             const data = await response.json();
             if (!response.ok) {
-                console.error('❌ Error API Meta WhatsApp:', JSON.stringify(data, null, 2));
+                console.error(`❌ Error API Meta (${nombrePlantilla}):`, JSON.stringify(data, null, 2));
                 return false;
             }
 
-            console.log(`✅ WhatsApp enviado a ${numeroDestino} (ID: ${data.messages?.[0]?.id || 'ok'})`);
+            console.log(`✅ Plantilla "${nombrePlantilla}" enviada a ${numeroDestino} (ID: ${data.messages?.[0]?.id || 'ok'})`);
             return true;
         } catch (error) {
             const esErrorTransitorio = ['ECONNRESET', 'ETIMEDOUT', 'EPIPE'].includes(error.code);
@@ -190,93 +211,63 @@ const enviarTextoWhatsApp = async (telefono, mensaje) => {
 export const enviarRecordatorioCitaWhatsApp = async ({ paciente, medico, cita }) => {
     if (!paciente?.telefono || !medico) return false;
 
+    const nombrePaciente = `${paciente.nombre} ${paciente.apellido}`;
     const fechaTexto = formatearFechaNatural(cita.fecha);
     const horaTexto = formatearHoraNatural(cita.hora);
+    const nombreMedico = `${medico.nombre} ${medico.apellido}`;
     const especialidad = cita.especialidad || medico.especialidad || 'General';
-    const motivoTexto = cita.motivo ? String(cita.motivo).trim() : 'Consulta médica';
+    const motivoTexto = cita.motivo || 'Consulta médica';
 
-    const mensaje = [
-        `🏥 *Recordatorio de Cita Médica - SIGCMI*`,
-        ``,
-        `Hola *${paciente.nombre} ${paciente.apellido}*, te recordamos tu cita médica confirmada:`,
-        ``,
-        `📅 *Día:* ${fechaTexto}`,
-        `⏰ *Hora:* ${horaTexto}`,
-        `👨‍⚕️ *Profesional:* Dr(a). ${medico.nombre} ${medico.apellido}`,
-        `🩺 *Especialidad:* ${especialidad}`,
-        `📝 *Motivo:* ${motivoTexto}`,
-        ``,
-        `Por favor preséntate *15 minutos antes* de tu consulta.`,
-        `_Canal automático de notificaciones SIGCMI. No responder a este chat._`
-    ].join('\n');
-
-    return await enviarTextoWhatsApp(paciente.telefono, mensaje);
+    return await enviarPlantillaWhatsApp(
+        paciente.telefono,
+        'sigcmi_recordatorio_cita',
+        [nombrePaciente, fechaTexto, horaTexto, nombreMedico, especialidad, motivoTexto]
+    );
 };
 
 // 2. Notificaciones al paciente según el estado de su cita
 export const enviarNotificacionCitaWhatsApp = async ({ paciente, medico, cita, tipo }) => {
     if (!paciente?.telefono || !medico) return false;
 
+    const plantillasPorTipo = {
+        agendada: 'sigcmi_cita_en_espera',
+        confirmada: 'sigcmi_cita_aprobada',
+        rechazada: 'sigcmi_cita_rechazada',
+        reprogramada: 'sigcmi_cita_reprogramada',
+        cancelada: 'sigcmi_cita_cancelada'
+    };
+
+    const nombrePlantilla = plantillasPorTipo[tipo];
+    if (!nombrePlantilla) return false;
+
+    const nombrePaciente = `${paciente.nombre} ${paciente.apellido}`;
     const fechaTexto = formatearFechaNatural(cita.fecha);
     const horaTexto = formatearHoraNatural(cita.hora);
+    const nombreMedico = `${medico.nombre} ${medico.apellido}`;
     const especialidad = cita.especialidad || medico.especialidad || 'General';
-    const motivoTexto = cita.motivo ? String(cita.motivo).trim() : 'Consulta médica';
+    const motivoTexto = cita.motivo || 'Consulta médica';
 
-    const encabezados = {
-        agendada: '⏳ *Solicitud de Cita en Espera de Confirmación - SIGCMI*',
-        confirmada: '✅ *Cita Médica Aprobada - SIGCMI*',
-        rechazada: '🚫 *Solicitud de Cita Rechazada - SIGCMI*',
-        reprogramada: '🔄 *Cita Médica Reprogramada - SIGCMI*',
-        cancelada: '❌ *Cita Médica Cancelada - SIGCMI*'
-    };
-
-    const descripciones = {
-        agendada: `Hola *${paciente.nombre} ${paciente.apellido}*, hemos registrado tu solicitud de cita y se encuentra *a la espera de confirmación* por parte del profesional:`,
-        confirmada: `Hola *${paciente.nombre} ${paciente.apellido}*, tu cita médica ha sido *aprobada* con los siguientes detalles:`,
-        rechazada: `Hola *${paciente.nombre} ${paciente.apellido}*, te informamos que el profesional no pudo aprobar tu solicitud de cita. Puedes agendar otro horario desde tu portal SIGCMI:`,
-        reprogramada: `Hola *${paciente.nombre} ${paciente.apellido}*, tu cita médica ha sido *reprogramada* para una nueva fecha y hora:`,
-        cancelada: `Hola *${paciente.nombre} ${paciente.apellido}*, te informamos que la siguiente cita médica ha sido *cancelada*:`
-    };
-
-    const mensaje = [
-        encabezados[tipo] || '🏥 *Notificación de Cita - SIGCMI*',
-        ``,
-        descripciones[tipo] || `Hola *${paciente.nombre} ${paciente.apellido}*, hay una actualización sobre tu cita:`,
-        ``,
-        `📅 *Día:* ${fechaTexto}`,
-        `⏰ *Hora:* ${horaTexto}`,
-        `👨‍⚕️ *Profesional:* Dr(a). ${medico.nombre} ${medico.apellido}`,
-        `🩺 *Especialidad:* ${especialidad}`,
-        `📝 *Motivo:* ${motivoTexto}`,
-        ``,
-        `_Mensaje automático de SIGCMI. No responder a este chat._`
-    ].join('\n');
-
-    return await enviarTextoWhatsApp(paciente.telefono, mensaje);
+    return await enviarPlantillaWhatsApp(
+        paciente.telefono,
+        nombrePlantilla,
+        [nombrePaciente, fechaTexto, horaTexto, nombreMedico, especialidad, motivoTexto]
+    );
 };
 
 // 3. Alerta inmediata al médico cuando un paciente agenda una nueva solicitud
 export const enviarAlertaNuevaCitaMedicoWhatsApp = async ({ medico, paciente, cita }) => {
     if (!medico?.telefono || !paciente) return false;
 
+    const nombreMedico = `${medico.nombre} ${medico.apellido}`;
+    const nombrePaciente = `${paciente.nombre} ${paciente.apellido}`;
     const fechaTexto = formatearFechaNatural(cita.fecha);
     const horaTexto = formatearHoraNatural(cita.hora);
     const especialidad = cita.especialidad || medico.especialidad || 'General';
-    const motivoTexto = cita.motivo ? String(cita.motivo).trim() : 'Consulta médica';
+    const motivoTexto = cita.motivo || 'Consulta médica';
 
-    const mensaje = [
-        `🩺 *Nueva Solicitud de Cita Pendiente - SIGCMI*`,
-        ``,
-        `Hola *Dr(a). ${medico.nombre} ${medico.apellido}*, el paciente *${paciente.nombre} ${paciente.apellido}* ha solicitado una consulta y está a la espera de tu aprobación:`,
-        ``,
-        `📅 *Día:* ${fechaTexto}`,
-        `⏰ *Hora:* ${horaTexto}`,
-        `🏥 *Especialidad:* ${especialidad}`,
-        `📝 *Motivo:* ${motivoTexto}`,
-        ``,
-        `Ingresa a tu panel médico en *SIGCMI* o revisa tu correo electrónico para aprobar o rechazar la solicitud.`,
-        `_Mensaje automático de SIGCMI. No responder a este chat._`
-    ].join('\n');
-
-    return await enviarTextoWhatsApp(medico.telefono, mensaje);
+    return await enviarPlantillaWhatsApp(
+        medico.telefono,
+        'sigcmi_alerta_medico',
+        [nombreMedico, nombrePaciente, fechaTexto, horaTexto, especialidad, motivoTexto]
+    );
 };
