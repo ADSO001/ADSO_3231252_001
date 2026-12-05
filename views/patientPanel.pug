@@ -1,0 +1,472 @@
+doctype html
+html(lang="es")
+    head
+        meta(charset="UTF-8")
+        include layout/includes/theme-bootstrap.pug
+        link(rel="stylesheet" href="/css/preferences.css")
+        meta(name="viewport" content="width=device-width, initial-scale=1.0")
+        title SIGCMI - Portal del Paciente
+        link(rel="stylesheet" href="/css/output.css")
+        link(rel="stylesheet" href="/css/card-finishes.css")
+        link(rel="stylesheet" href="/css/notificaciones.css")
+        link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
+        link(rel="icon" href="/img/favicon.png" type="image/png")
+        style.
+            *, *::before, *::after { box-sizing: border-box; }
+            html, body { max-width: 100%; overflow-x: hidden; }
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #1f2937; min-height: 100vh; }
+            body.patient-body { background: #f4f6f9; }
+            .patient-header { width: 100%; min-height: 88px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dce2e9; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+            .patient-header-left { display: flex; align-items: center; flex: 1; min-width: 0; }
+            .patient-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; flex-shrink: 0; }
+            .patient-badge { border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 15px; margin-left: 20px; min-width: 0; overflow: hidden; }
+            .patient-badge p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .patient-header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0; }
+            .header-btn-secondary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s, border-color .2s; }
+            .header-btn-secondary:hover { background: #eef2f6; border-color: #94a3b8; }
+            .header-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: none; background: #172033; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .2s, background-color .2s; }
+            .header-btn-primary:hover { background: #24304a; }
+
+            /* Botón hamburguesa y cajón móvil (ocultos en escritorio) */
+            .mobile-menu-btn { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #172033; font-size: 18px; cursor: pointer; flex-shrink: 0; margin-left: auto; transition: background-color .2s; }
+            .mobile-menu-btn:hover { background: #eef2f6; }
+
+            .mobile-menu-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60; justify-content: flex-end; }
+            .mobile-menu-overlay.is-open { display: flex; }
+            .mobile-drawer { width: min(310px, 85vw); height: 100%; background: #fff; padding: 20px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14); overflow-y: auto; }
+            .mobile-drawer-top { display: flex; flex-direction: column; gap: 16px; }
+            .mobile-drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+            .mobile-drawer-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 20px; line-height: 1; cursor: pointer; }
+            .mobile-drawer-patient { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+            .mobile-drawer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 0 0 8px; }
+            .mobile-drawer-nav { display: flex; flex-direction: column; gap: 8px; }
+            .mobile-nav-item { width: 100%; min-height: 42px; padding: 0 14px; border: 1px solid #dce2e9; border-radius: 9999px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: background-color .2s, border-color .2s; }
+            .mobile-nav-item:hover { background: #f1f5f9; }
+            .mobile-nav-item.is-active { background: #e2e8f0; border-color: #cbd5e1; color: #111827; font-weight: 600; }
+            .mobile-drawer-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+            .mobile-drawer-actions a { width: 100%; }
+            .mobile-drawer-actions .header-btn-secondary,
+            .mobile-drawer-actions .header-btn-primary { width: 100%; height: 42px; justify-content: center; font-size: 14px; }
+
+            .patient-main { width: calc(100% - 48px); max-width: 1540px; margin: 0 auto; padding: 28px 0 42px; min-width: 0; }
+            .patient-metrics-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
+            .patient-metric-card { position: relative; min-width: 0; min-height: 112px; padding: 20px 22px; border: 1px solid #dce2e9; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.045); }
+            .patient-metric-card h3 { color: #334155; font-size: 14px; margin: 0 0 8px; padding-right: 28px; }
+            .patient-metric-card p.metric-value { color: #111827; font-size: 28px; font-weight: 700; line-height: 1.15; margin: 0 0 5px; }
+            .patient-metric-card p.metric-caption { color: #64748b; font-size: 12px; margin: 0; }
+            .patient-metric-icon { position: absolute; top: 19px; right: 20px; color: #8290a3; font-size: 21px; }
+
+            /* Pestañas */
+            .patient-tabs { display: flex; flex-direction: row; gap: 10px; margin-bottom: 20px; }
+            .patient-tab { flex: 1; height: 42px; padding: 0 18px; border: 1px solid #dce2e9; border-radius: 10px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color .2s, border-color .2s; }
+            .patient-tab:hover { background: #f1f5f9; }
+            .patient-tab.is-active { background: #e2e8f0; border-color: #cbd5e1; color: #111827; font-weight: 600; }
+
+            .patient-section { width: 100%; min-width: 0; padding: 26px; margin-bottom: 22px; border: 1px solid #dce2e9; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.045); }
+            .patient-section h2 { color: #111827; font-size: 19px; line-height: 1.35; margin: 0 0 5px; }
+            .patient-section .section-description { margin: 0; color: #64748b; font-size: 13px; line-height: 1.55; }
+            .doctor-filter { display: flex; align-items: end; gap: 18px; margin: 22px 0 26px; padding: 20px; border: 1px solid #e1e7ef; border-radius: 10px; background: #f8fafc; }
+            .doctor-filter select { min-height: 44px; border-color: #cbd5e1; }
+            .doctor-filter button { min-height: 44px; background: #172033; border-radius: 8px; }
+            .doctor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+            .doctor-card { overflow: hidden; display: flex; flex-direction: column; min-width: 0; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.035); transition: transform .2s, box-shadow .2s; }
+            .doctor-card:hover { transform: translateY(-2px); box-shadow: 0 7px 16px rgba(15,23,42,.07); }
+            .doctor-image { position: relative; height: 165px; overflow: hidden; background: #eef2f7; }
+            .doctor-image img { width: 100%; height: 100%; object-fit: cover; }
+            .doctor-card-content { display: flex; flex: 1; flex-direction: column; padding: 20px; }
+            .doctor-card-content h3 { margin: 0; color: #111827; font-size: 16px; line-height: 1.4; }
+            .doctor-data { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; color: #526176; font-size: 13px; }
+            .doctor-data-row { display: flex; align-items: flex-start; gap: 9px; min-width: 0; overflow-wrap: anywhere; }
+            .doctor-data-row i { width: 15px; margin-top: 2px; color: #8290a3; }
+            .doctor-schedule { margin-top: auto; padding-top: 14px; border-top: 1px solid #edf0f4; }
+            .doctor-book-button { min-height: 42px; margin-top: 16px; border-radius: 8px; background: #172033; font-size: 13px; }
+            .patient-appointments-list, .patient-history-list { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+            .patient-appointment-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+            .patient-appointment-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+            .patient-appointment-actions { display: flex; flex: 0 0 225px; gap: 10px; }
+            .patient-appointment-actions button,
+            .patient-appointment-actions a { min-height: 40px; padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+            .patient-history-card { min-width: 0; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.035); overflow-wrap: anywhere; }
+            .patient-history-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+            .status-badge { display: inline-flex; align-items: center; padding: 4px 12px; margin-left: 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: capitalize; letter-spacing: 0.01em; }
+            .status-completada { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+            .status-confirmada { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+            .status-pendiente  { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+            .status-cancelada  { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+            @media (max-width: 1100px) { .doctor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+            @media (max-width: 850px) { .patient-main { width: calc(100% - 32px); } .patient-appointment-card { align-items: flex-start; flex-direction: column; } .patient-appointment-actions { width: 100%; flex-basis: auto; } }
+            @media (max-width: 768px) {
+                .patient-header { padding: 10px 14px; min-height: 76px; gap: 8px; }
+                .patient-header-logo { width: 64px; height: 54px; padding-right: 8px; margin-right: 6px; }
+                .patient-badge { margin-left: 0; padding: 5px 10px; flex: 1; }
+                .patient-header-actions { display: none; }
+                .mobile-menu-btn { display: inline-flex; }
+                .patient-tabs { display: none; }
+            }
+            @media (max-width: 639px) {
+                .patient-main { width: calc(100% - 24px); padding-top: 18px; }
+                .patient-metrics-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
+                .patient-section { padding: 19px 15px; margin-bottom: 17px; }
+                .doctor-filter { align-items: stretch; flex-direction: column; gap: 12px; padding: 15px; }
+                .doctor-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+                .doctor-card-content { padding: 17px; }
+                .patient-appointment-card, .patient-history-card { padding: 18px 15px; }
+                .patient-appointment-actions { flex-direction: column; width: 100%; }
+                .patient-history-actions { width: 100%; }
+                .patient-history-actions a { flex: 1; text-align: center; }
+            }
+
+        script(src="/js/i18n-catalog.js")
+        script(src="/js/preferences.js")
+
+    body.patient-body(class="m-0 p-0 text-gray-800")
+        header.patient-header
+            div.patient-header-left
+                img.patient-header-logo(src="img/logo.png", alt="logo")
+                div.patient-badge
+                    p#nombrePaciente(class="text-[14px] font-bold text-gray-900 m-0")= usuario ? `${usuario.nombre} ${usuario.apellido}` : 'Paciente'
+                    p#tipoUsuarioPaciente(class="text-[12px] text-gray-500 m-0") Portal del Paciente
+
+            div.patient-header-actions
+                a.header-btn-secondary(href="/mi-perfil")
+                    i(class="fa-solid fa-user-pen")
+                    | Mi perfil
+            div.patient-header-actions
+                a(href="/help", class="no-underline")
+                    button(type="button", class="header-btn-secondary")
+                        i(class="fa-solid fa-circle-question text-gray-500")
+                        | Ayuda
+                a(href="/cerrar-sesion", class="no-underline")
+                    button#logout(type="button", class="header-btn-primary")
+                        i(class="fa-solid fa-right-from-bracket")
+                        | Cerrar sesión
+
+            button#btnMobileMenu.mobile-menu-btn(type="button", aria-label="Abrir menú", aria-expanded="false", onclick="abrirMenuMovil()")
+                i(class="fa-solid fa-bars")
+
+        //- MENÚ HAMBURGUESA (SOLO MÓVIL)
+        div#mobileMenuOverlay.mobile-menu-overlay(onclick="if (event.target === this) cerrarMenuMovil()")
+            aside.mobile-drawer(aria-label="Menú de navegación")
+                div.mobile-drawer-top
+                    div.mobile-drawer-header
+                        span(class="text-[16px] font-bold text-gray-900") Menú
+                        button.mobile-drawer-close(type="button", aria-label="Cerrar menú", onclick="cerrarMenuMovil()") &times;
+
+                    div.mobile-drawer-patient
+                        p(class="text-[14px] font-bold text-gray-900 m-0")= usuario ? `${usuario.nombre} ${usuario.apellido}` : 'Paciente'
+                        p(class="text-[12px] text-gray-500 m-0") Portal del Paciente
+
+                    div
+                        p.mobile-drawer-label Secciones
+                        nav.mobile-drawer-nav
+                            button#mobileTabCitas(type="button", onclick="seleccionarPestanaMovil('citas')", class=(pestanaInicial === 'buscar' ? "mobile-nav-item" : "mobile-nav-item is-active"))
+                                span(class="flex items-center gap-[10px]")
+                                    i(class="fa fa-calendar-day")
+                                    | Mis citas
+
+                            button#mobileTabBuscar(type="button", onclick="seleccionarPestanaMovil('buscar')", class=(pestanaInicial === 'buscar' ? "mobile-nav-item is-active" : "mobile-nav-item"))
+                                span(class="flex items-center gap-[10px]")
+                                    i(class="fa fa-user-doctor")
+                                    | Buscar especialistas
+
+                            button#mobileTabHistorial.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('historial')")
+                                span(class="flex items-center gap-[10px]")
+                                    i(class="fa fa-folder")
+                                    | Historial clínico
+
+                div.mobile-drawer-actions
+                    a.header-btn-secondary(href="/mi-perfil")
+                        i(class="fa-solid fa-user-pen")
+                        | Mi perfil
+                    a(href="/help", class="no-underline")
+                        button(type="button", class="header-btn-secondary")
+                            i(class="fa-solid fa-circle-question text-gray-500")
+                            | Ayuda
+
+                    a(href="/cerrar-sesion", class="no-underline")
+                        button(type="button", class="header-btn-primary")
+                            i(class="fa-solid fa-right-from-bracket")
+                            | Cerrar sesión
+
+        main.patient-main
+            //- Token CSRF oculto global para los scripts de fetch (cancelar)
+            input(type="hidden" id="csrfToken" value=csrfToken)
+
+            section.patient-metrics-grid
+                div.patient-metric-card
+                    i.patient-metric-icon(class="fa-solid fa-user-doctor")
+                    h3 Especialistas Disponibles
+                    p#numMedicos.metric-value= medicos ? medicos.length : 0
+                    p.metric-caption Médicos registrados
+
+                div.patient-metric-card
+                    i.patient-metric-icon(class="fa-solid fa-calendar-check")
+                    h3 Próximas citas
+                    p#numCitas.metric-value= citas ? citas.length : 0
+                    p.metric-caption Citas programadas
+
+                div.patient-metric-card
+                    i.patient-metric-icon(class="fa-solid fa-folder-open")
+                    h3 Historial médico
+                    p#numHistorial.metric-value= historiasClinicas ? historiasClinicas.length : 0
+                    p.metric-caption Registros guardados
+
+            section.patient-tabs
+                button#tabCitas(onclick="cambiarPestana('citas')", class=(pestanaInicial === 'buscar' ? "patient-tab" : "patient-tab is-active"))
+                    i(class="fa fa-calendar-day")
+                    | Mis citas
+
+                button#tabBuscar(onclick="cambiarPestana('buscar')", class=(pestanaInicial === 'buscar' ? "patient-tab is-active" : "patient-tab"))
+                    i(class="fa fa-user-doctor")
+                    | Buscar especialistas
+
+                button#tabHistorial.patient-tab(onclick="cambiarPestana('historial')")
+                    i(class="fa fa-folder")
+                    | Historial clínico
+
+            section#seccionBuscar.patient-section(class=pestanaInicial === 'buscar' ? '' : 'hidden')
+                div(class="mb-[25px]")
+                    h2(class="text-[18px] font-bold text-black mb-[5px]") Encuentra tu Especialista
+                    p.section-description Selecciona la especialidad médica que necesitas
+
+                form.doctor-filter(method="GET" action="/patientPanel")
+                    div(class="flex-1 w-full")
+                        label(for="especialidad" class="block text-[13px] font-bold text-gray-700 mb-[6px]") Especialidad
+                        select(name="especialidad" id="especialidad" class="w-full p-[12px] border border-gray-300 rounded-[8px] text-[14px] outline-none focus:border-black bg-white cursor-pointer")
+                            option(value="") Todas las especialidades
+                            if especialidades && especialidades.length > 0
+                                each esp in especialidades
+                                    option(value=esp selected=(especialidadSeleccionada === esp))= esp
+
+                    div(class="self-end w-full sm:w-auto")
+                        button(type="submit" class="w-full sm:w-auto bg-black text-white px-[24px] py-[12px] rounded-[8px] font-bold text-[14px] hover:opacity-80 transition-opacity cursor-pointer flex items-center justify-center gap-[8px] border-none")
+                            i(class="fa fa-search")
+                            | Buscar
+
+                div.doctor-grid
+                    if medicos && medicos.length > 0
+                        each medico in medicos
+                            div.doctor-card
+                                div.doctor-image
+                                    img(src= medico.foto ? `/uploads/documentos/${medico.foto}` : "img/doctor1.png" class="w-full h-full object-cover")
+                                    span(class="absolute top-[10px] right-[10px] bg-white px-[10px] py-[4px] rounded-[15px] text-[11px] font-bold text-gray-800")= medico.especialidad || 'Especialista'
+                                
+                                div.doctor-card-content
+                                    h3(class="text-[16px] font-bold text-gray-900 mb-[4px]")= `Dr. ${medico.nombre} ${medico.apellido}`
+                                    
+                                    div.doctor-data
+                                        div.doctor-data-row
+                                            i(class="fa fa-envelope text-gray-400 w-[14px]")
+                                            span(data-sig-i18n-ignore="true")= medico.email
+                                        div.doctor-data-row
+                                            i(class="fa fa-phone text-gray-400 w-[14px]")
+                                            span(data-sig-i18n-ignore="true")= medico.telefono
+                                        div.doctor-data-row
+                                            i(class="fa fa-money-bill text-gray-400 w-[14px]")
+                                            strong(class="text-gray-900")= medico.precio_consulta ? `$${medico.precio_consulta}` : 'N/A'
+                                            span(class="text-gray-400") Consulta
+
+                                    p(class="text-[11px] font-bold text-gray-500 uppercase mb-[6px]") Horarios
+                                    div.doctor-schedule(class="flex flex-wrap gap-[6px]")
+                                        if medico.horarios
+                                            span(class="border border-gray-200 bg-gray-50 px-[8px] py-[3px] rounded-[10px] text-[11px] text-gray-700")= medico.horarios
+                                        else
+                                            span(class="text-[11px] text-gray-400 italic") No especificado
+                                    
+                                    a(href=`/paciente/agendar?medicoId=${medico.id}` class="doctor-book-button w-full bg-black text-white py-[10px] font-bold hover:opacity-85 transition-opacity cursor-pointer border-none flex items-center justify-center gap-[8px] no-underline")
+                                        i(class="fa fa-calendar-check")
+                                        | Ver Horarios y Agendar
+
+                    else
+                        div(class="col-span-full py-10 text-center text-gray-500 border border-dashed border-gray-300 rounded-[12px]")
+                            i(class="fa fa-user-md text-[36px] text-gray-300 mb-[10px]")
+                            p(class="text-[14px] m-0") No hay médicos disponibles para la especialidad seleccionada.
+
+            section#seccionCitas.patient-section(class=pestanaInicial === 'buscar' ? 'hidden' : '')
+                div(class="flex justify-between items-center mb-[25px]")
+                    div
+                        h2(class="text-[18px] font-bold text-black mb-[5px]") Agenda de Citas
+                        p(class="text-[14px] text-gray-500 m-0") Tus consultas programadas
+
+                div#listaCitas.patient-appointments-list
+                    if citas && citas.length > 0
+                        each cita in citas
+                            div.patient-appointment-card
+                                div.patient-appointment-info
+                                    div(class="flex flex-wrap items-center gap-y-2 mb-[12px]")
+                                        p(class="font-bold text-[15px] m-0")= cita.fecha
+                                            span(class="text-gray-400 font-normal ml-[10px]")= cita.hora
+                                        if cita.estado === 'completada'
+                                            span.status-badge.status-completada= cita.estado
+                                        else if cita.estado === 'cancelada'
+                                            span.status-badge.status-cancelada= cita.estado
+                                        else if cita.estado === 'confirmada'
+                                            span.status-badge.status-confirmada= cita.estado
+                                        else
+                                            span.status-badge.status-pendiente Pendiente
+                                            
+                                    div(class="flex flex-col gap-[6px] text-[14px] min-w-0")
+                                        div(class="flex flex-wrap gap-x-2 min-w-0")
+                                            span(class="text-gray-400 shrink-0") Médico:
+                                            span(class="font-bold text-gray-800 break-words")= cita.medico ? 'Dr. ' + cita.medico.nombre + ' ' + cita.medico.apellido + (cita.medico.especialidad ? ' (' + cita.medico.especialidad + ')' : '') : 'Profesional no disponible' 
+                                        div(class="flex flex-wrap gap-x-2 min-w-0")
+                                            span(class="text-gray-400 shrink-0") Especialidad:
+                                            span(class="font-bold text-gray-800 break-words")= cita.especialidad || (cita.medico && cita.medico.especialidad) || 'General'
+                                        div(class="flex flex-wrap gap-x-2 min-w-0")
+                                            span(class="text-gray-400 shrink-0") Motivo:
+                                            span(class="font-bold text-gray-800 break-words", data-sig-i18n-ignore="true")= cita.motivo
+                                
+                                if cita.estado !== 'cancelada' && cita.estado !== 'completada'
+                                    div.patient-appointment-actions
+                                        a(href=`/paciente/agendar?medicoId=${cita.medico_id}&reprogramarId=${cita.id}` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-blue-100 text-blue-700 cursor-pointer hover:bg-blue-200 transition-colors no-underline flex items-center justify-center") Reprogramar
+                                        button(type="button" onclick=`cancelarCita('${cita.id}')` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-red-100 text-red-700 cursor-pointer hover:bg-red-200 transition-colors border-none") Cancelar
+                    else
+                        div#mensajeVacioCitas(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
+                            i(class="fa fa-calendar-xmark text-[36px] text-gray-300 mb-[10px]")
+                            p(class="text-gray-500 text-[14px] m-0") No tienes citas programadas por el momento.
+
+            section#seccionHistorial.patient-section.hidden
+                div(class="mb-[20px]")
+                    h2(class="text-[18px] font-bold text-black mb-[5px]") Historial Médico
+                    p(class="text-[14px] text-gray-500 m-0") Tus registros y diagnósticos
+
+                div#listaHistorial.patient-history-list
+                    if historiasClinicas && historiasClinicas.length > 0
+                        each historia in historiasClinicas
+                            div.patient-history-card
+                                div(class="flex flex-col md:flex-row md:items-start md:justify-between gap-3")
+                                    div(class="min-w-0")
+                                        p(class="text-[11px] uppercase font-bold tracking-wide text-gray-500 mb-1")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
+                                        h3(class="text-[16px] font-bold text-gray-900", data-sig-i18n-ignore=(historia.diagnostico_principal || (historia.datos_clinicos && historia.datos_clinicos.diagnosticoPrincipal) ? 'true' : null))= historia.diagnostico_principal || (historia.datos_clinicos && historia.datos_clinicos.diagnosticoPrincipal) || 'Atención médica'
+                                        p(class="text-[13px] text-gray-600 mt-1")= historia.medico ? `Médico: Dr. ${historia.medico.nombre} ${historia.medico.apellido}${historia.medico.especialidad ? ' · ' + historia.medico.especialidad : ''}` : 'Médico: No disponible'
+                                        p(class="text-[13px] text-gray-600 mt-1")= `Motivo: ${historia.motivo}`
+                                        p(class="text-[13px] text-gray-600 mt-1")= `Código CIE-10: ${historia.codigo_cie10 || 'No registrado'}`
+                                    div.patient-history-actions
+                                        a(href=`/historia-clinica/${historia.id}` class="bg-black text-white px-[14px] py-[9px] rounded-[7px] text-[12px] font-bold no-underline") Ver historia completa
+                                        a(href=`/historia-clinica/pdf/${historia.id}` target="_blank" class="bg-red-100 text-red-700 px-[14px] py-[9px] rounded-[7px] text-[12px] font-bold no-underline") PDF
+                    else
+                        div#mensajeVacioHistorial(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px] bg-white")
+                            i(class="fa fa-file-medical text-[36px] text-gray-300 mb-[10px]")
+                            p(class="text-gray-500 text-[14px] m-0") No hay registros en el historial médico por el momento.
+
+        script.
+            function abrirMenuMovil() {
+                const overlay = document.getElementById('mobileMenuOverlay');
+                const boton = document.getElementById('btnMobileMenu');
+                if (!overlay) return;
+                overlay.classList.add('is-open');
+                if (boton) boton.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function cerrarMenuMovil() {
+                const overlay = document.getElementById('mobileMenuOverlay');
+                const boton = document.getElementById('btnMobileMenu');
+                if (!overlay) return;
+                overlay.classList.remove('is-open');
+                if (boton) boton.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
+
+            function seleccionarPestanaMovil(pestana) {
+                cambiarPestana(pestana);
+                cerrarMenuMovil();
+            }
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    cerrarMenuMovil();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768) {
+                    cerrarMenuMovil();
+                }
+            });
+
+            function cambiarPestana(pestana) {
+                const seccionBuscar = document.getElementById('seccionBuscar');
+                const seccionCitas = document.getElementById('seccionCitas');
+                const seccionHistorial = document.getElementById('seccionHistorial');
+
+                const tabBuscar = document.getElementById('tabBuscar');
+                const tabCitas = document.getElementById('tabCitas');
+                const tabHistorial = document.getElementById('tabHistorial');
+
+                const mobileTabBuscar = document.getElementById('mobileTabBuscar');
+                const mobileTabCitas = document.getElementById('mobileTabCitas');
+                const mobileTabHistorial = document.getElementById('mobileTabHistorial');
+
+                seccionBuscar.classList.add('hidden');
+                seccionCitas.classList.add('hidden');
+                seccionHistorial.classList.add('hidden');
+
+                [tabBuscar, tabCitas, tabHistorial, mobileTabBuscar, mobileTabCitas, mobileTabHistorial].forEach((el) => {
+                    if (el) el.classList.remove('is-active');
+                });
+
+                if (pestana === 'buscar') {
+                    seccionBuscar.classList.remove('hidden');
+                    if (tabBuscar) tabBuscar.classList.add('is-active');
+                    if (mobileTabBuscar) mobileTabBuscar.classList.add('is-active');
+                } else if (pestana === 'historial') {
+                    seccionHistorial.classList.remove('hidden');
+                    if (tabHistorial) tabHistorial.classList.add('is-active');
+                    if (mobileTabHistorial) mobileTabHistorial.classList.add('is-active');
+                } else {
+                    seccionCitas.classList.remove('hidden');
+                    if (tabCitas) tabCitas.classList.add('is-active');
+                    if (mobileTabCitas) mobileTabCitas.classList.add('is-active');
+                }
+            }
+
+            // FUNCIONES FETCH: Cancelar
+            async function cancelarCita(citaId) {
+                const confirmar = await confirmarEnAplicacion({
+                    titulo: 'Cancelar cita',
+                    mensaje: '¿Estás seguro de que deseas cancelar tu cita? Esta acción no se puede deshacer.',
+                    textoConfirmar: 'Sí, cancelar cita',
+                    peligro: true
+                });
+                if (!confirmar) return;
+                
+                const csrf = document.getElementById('csrfToken').value;
+
+                try {
+                    const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json', 
+                            'CSRF-Token': csrf 
+                        },
+                        body: JSON.stringify({ _csrf: csrf })
+                    });
+                    
+                    if(respuesta.ok) {
+                        mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
+                        window.setTimeout(() => window.location.reload(), 900);
+                    } else {
+                        mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: 'Ocurrió un problema al cancelar la cita.' });
+                    }
+                } catch (error) {
+                    console.error('Error al cancelar la cita:', error);
+                    mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('reprogramada') === '1') {
+                    mostrarNotificacion({
+                        tipo: 'success',
+                        titulo: 'Cita reprogramada',
+                        mensaje: 'La fecha y la hora de tu cita se actualizaron correctamente.'
+                    });
+                    params.delete('reprogramada');
+                    const nuevaUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
+                    window.history.replaceState({}, '', nuevaUrl);
+                }
+            });
+        script(src="/js/notificaciones.js")

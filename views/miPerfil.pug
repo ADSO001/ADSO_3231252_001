@@ -1,0 +1,44 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title SIGCMI - Mi perfil
+    link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
+    link(rel="stylesheet" href="/css/perfil.css")
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body
+    main.perfil
+      a(href=usuario.rol === 'medico' ? '/medicalPanel' : '/patientPanel') ← Volver a mi panel
+      h1 Mi perfil
+      p Actualiza tus datos de contacto. Los datos de identificación y verificación están protegidos.
+      if guardado
+        p.perfil-aviso(role="status") Tus datos se guardaron correctamente.
+      if errores && errores.length
+        div.perfil-error(role="alert")
+          each error in errores
+            p= error
+      section.perfil-card
+        h2 Datos protegidos
+        p Si necesitas corregir estos datos, comunícate con el administrador.
+        dl.perfil-grid
+          each campo in [['Nombre completo',usuario.nombre+' '+usuario.apellido],['Documento',usuario.tipo_documento+' '+usuario.numero_documento],['Correo electrónico',usuario.email],['Fecha de nacimiento',usuario.fecha_nacimiento],['Género',usuario.genero],...(usuario.rol === 'medico' ? [['Especialidad',usuario.especialidad],['Tarjeta profesional',usuario.tarjeta_profesional]] : [])]
+            div
+              dt= campo[0]
+              dd= campo[1] || 'No registrado'
+      form.perfil-card(method="POST" action="/mi-perfil")
+        input(type="hidden" name="_csrf" value=csrfToken)
+        h2 Datos de contacto
+        label(for="telefono") Teléfono
+        input#telefono(type="tel" name="telefono" value=usuario.telefono required maxlength="255" placeholder="Ej. 3001234567")
+        label(for="direccion") Dirección
+        input#direccion(name="direccion" value=usuario.direccion required maxlength="200" placeholder="Ej. Calle 10 # 5-20")
+        if usuario.rol === 'paciente'
+          label(for="telefono_emergencia") Teléfono de emergencia
+          input#telefono_emergencia(type="tel" name="telefono_emergencia" value=usuario.telefono_emergencia required maxlength="255")
+        button(type="submit") Guardar cambios

@@ -1,0 +1,333 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title= citaReprogramar ? 'Reprogramar Cita - SIGCMI' : 'Agendar Cita - SIGCMI'
+    link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
+    script(src="https://unpkg.com/lucide@latest")
+    style.
+      body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body(class="m-0 p-0 box-border bg-[#fafafa] text-gray-800 min-h-screen flex flex-col")
+    
+    //- ENCABEZADO
+    header(class="flex items-center justify-between border-b border-gray-200 px-[20px] py-[10px] bg-white shrink-0")
+      div(class="flex items-center")
+        img(src="/img/logo.png", alt="logo", class="w-[90px] h-[85px] object-contain border-r border-gray-200 pr-[10px] mr-[10px]")
+        h1(class="text-[18px] font-bold ml-[10px]")= citaReprogramar ? 'Portal de Pacientes - Reprogramar Cita' : 'Portal de Pacientes - Agendar Cita'
+
+      a(href="/patientPanel", class="bg-gray-200 text-black px-[15px] h-[35px] rounded-[10px] font-bold text-[13px] no-underline hover:bg-gray-300 transition-colors flex items-center") Volver al Panel
+
+    main(class="flex-1 p-[30px] max-w-[1200px] mx-auto w-full")
+      
+      if citaReprogramar && medicoSeleccionado
+        //- TARJETA INFORMATIVA DE LA CITA A REPROGRAMAR
+        div(class="mb-[20px] bg-white p-[20px] rounded-[12px] border border-blue-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-[15px]")
+          div(class="flex flex-col gap-[6px]")
+            div(class="flex items-center gap-[8px]")
+              span(class="px-[10px] py-[3px] rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold uppercase tracking-wide") Reprogramando cita
+              span(class="text-[13px] font-bold text-gray-900")= `Dr. ${medicoSeleccionado.nombre} ${medicoSeleccionado.apellido} · ${medicoSeleccionado.especialidad || 'Especialista'}`
+            p(class="text-[13px] text-gray-600 m-0")
+              strong Horario actual: 
+              span= `${citaReprogramar.fecha} a las ${String(citaReprogramar.hora).slice(0, 5)}`
+            p(class="text-[12.5px] text-gray-500 m-0")
+              strong Motivo: 
+              span(data-sig-i18n-ignore="true")= citaReprogramar.motivo
+          a(href="/patientPanel" class="bg-gray-100 text-gray-700 px-[16px] py-[9px] rounded-[8px] font-bold text-[12.5px] no-underline hover:bg-gray-200 transition-colors self-start md:self-center shrink-0") Cancelar reprogramación
+      else
+        //- FILTRO DE MÉDICOS
+        div(class="mb-[20px] bg-white p-[20px] rounded-[12px] border border-gray-200 shadow-sm")
+          form(action="/paciente/agendar" method="GET" class="flex flex-col md:flex-row gap-[15px] items-end")
+            div(class="w-full md:w-1/2")
+              label(for="medicoId" class="block text-[13px] font-bold text-gray-700 mb-[5px]") Selecciona un Especialista:
+              select#medicoId(name="medicoId" class="w-full p-[10px] border border-gray-300 rounded-[8px] outline-none")
+                option(value="") -- Elige un médico --
+                if medicos
+                  each med in medicos
+                    option(value=med.id selected=(medicoSeleccionado && medicoSeleccionado.id == med.id))= `Dr. ${med.nombre} ${med.apellido} - ${med.especialidad} ($${med.precio_consulta})`
+            div
+              button(type="submit" class="bg-black text-white px-[20px] py-[10px] rounded-[8px] font-bold hover:opacity-80 transition-opacity cursor-pointer") Ver Disponibilidad
+
+      if errorAgendamiento
+        -
+          const mensajesError = {
+            pasado: 'No es posible agendar una cita en un día u hora anterior a la actual.',
+            anticipacion: 'Las citas deben agendarse con al menos 12 horas de anticipación.',
+            ocupado: 'El horario seleccionado acaba de ser ocupado por otro paciente.',
+            fuera_horario: 'El médico no atiende en el horario seleccionado.'
+          };
+          const textoAlerta = mensajesError[errorAgendamiento] || 'No fue posible agendar la cita en ese horario. Selecciona otro bloque disponible.';
+        div(class="mb-[15px] p-[12px_16px] rounded-[10px] bg-red-50 border border-red-200 text-red-700 text-[13px] font-semibold")= textoAlerta
+
+      if medicoSeleccionado
+        -
+          const queryReprogramar = citaReprogramar ? `&reprogramarId=${citaReprogramar.id}` : '';
+          const referenciaAhoraMs = typeof ahoraMs === 'number' ? ahoraMs : Date.now();
+          const anticipacionMinimaMs = 12 * 60 * 60 * 1000;
+          const hoyBogotaISO = new Date(referenciaAhoraMs).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+          const hoyRefDate = new Date(`${hoyBogotaISO}T12:00:00`);
+          const diaHoySem = hoyRefDate.getDay();
+          const diffLunesHoy = hoyRefDate.getDate() - diaHoySem + (diaHoySem === 0 ? -6 : 1);
+          const lunesActualDate = new Date(hoyRefDate.setDate(diffLunesHoy));
+          const lunesActualISO = `${lunesActualDate.getFullYear()}-${String(lunesActualDate.getMonth() + 1).padStart(2, '0')}-${String(lunesActualDate.getDate()).padStart(2, '0')}`;
+          const puedeRetrocederSemana = diasSemana[0].fechaISO > lunesActualISO;
+
+          let horarioMedico = null;
+          if (medicoSeleccionado.horarios_detalle) {
+            try {
+              horarioMedico = typeof medicoSeleccionado.horarios_detalle === 'string'
+                ? JSON.parse(medicoSeleccionado.horarios_detalle)
+                : medicoSeleccionado.horarios_detalle;
+            } catch (e) {
+              horarioMedico = null;
+            }
+          }
+          if (!horarioMedico || typeof horarioMedico !== 'object') {
+            horarioMedico = {
+              0: { activo: true, inicio: '08:00', fin: '20:00' },
+              1: { activo: true, inicio: '08:00', fin: '20:00' },
+              2: { activo: true, inicio: '08:00', fin: '20:00' },
+              3: { activo: true, inicio: '08:00', fin: '20:00' },
+              4: { activo: true, inicio: '08:00', fin: '20:00' },
+              5: { activo: false, inicio: '08:00', fin: '17:00' },
+              6: { activo: false, inicio: '08:00', fin: '17:00' }
+            };
+          }
+          const todasHoras = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+          const obtenerFranjasDia = (d) => {
+            if (!d || !d.activo) return [];
+            if (Array.isArray(d.franjas) && d.franjas.length > 0) return d.franjas;
+            return d.inicio && d.fin ? [{ inicio: d.inicio, fin: d.fin }] : [];
+          };
+          let minHora = '08:00';
+          let maxHora = '18:00';
+          const todasFranjasActivas = Object.values(horarioMedico).flatMap(obtenerFranjasDia);
+          if (todasFranjasActivas.length > 0) {
+            minHora = todasFranjasActivas.reduce((acc, f) => (f.inicio && f.inicio < acc ? f.inicio : acc), '21:00');
+            maxHora = todasFranjasActivas.reduce((acc, f) => (f.fin && f.fin > acc ? f.fin : acc), '06:00');
+          }
+          if (Array.isArray(citas)) {
+            for (const c of citas) {
+              if (c.hora) {
+                const hSlot = c.hora.substring(0, 2) + ':00';
+                if (hSlot < minHora) minHora = hSlot;
+                if (hSlot >= maxHora) {
+                  const sigH = String(Math.min(22, Number(c.hora.substring(0, 2)) + 1)).padStart(2, '0') + ':00';
+                  if (sigH > maxHora) maxHora = sigH;
+                }
+              }
+            }
+          }
+          const horasGrilla = todasHoras.filter(h => h >= minHora && h < maxHora);
+          const etiquetasCortas = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+        //- NAVEGACIÓN DE SEMANAS
+        div(class="flex flex-col md:flex-row justify-between items-center mb-[15px] bg-white p-[10px_20px] rounded-[12px] border border-gray-200 shadow-sm gap-[10px]")
+          if puedeRetrocederSemana
+            a(href=`/paciente/agendar?medicoId=${medicoSeleccionado.id}&fecha=${fechaAnterior}${queryReprogramar}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") &larr; Semana anterior
+          else
+            span(class="text-[13px] font-bold text-gray-400 bg-gray-100 px-[15px] py-[8px] rounded-[8px] cursor-not-allowed select-none") &larr; Semana anterior
+          span(class="text-[15px] font-bold text-gray-800") Semana del #{diasSemana[0].texto} al #{diasSemana[6].texto}
+          a(href=`/paciente/agendar?medicoId=${medicoSeleccionado.id}&fecha=${fechaSiguiente}${queryReprogramar}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") Semana siguiente &rarr;
+
+        section(class="bg-white rounded-[16px] p-[20px] border border-gray-200 shadow-sm")
+          div(class="flex flex-col md:flex-row md:items-center justify-between gap-[10px] mb-[15px] pb-[12px] border-b border-gray-100")
+            div(class="flex flex-col gap-[6px]")
+              p(class="text-[13px] text-gray-500 m-0") Haz clic en cualquier recuadro 
+                span(class="font-bold text-emerald-600") Verde (Disponible)
+                = citaReprogramar ? ' para elegir el nuevo horario de tu cita.' : ' para agendar tu cita a esa hora exacta.'
+              div(class="flex flex-wrap items-center gap-[14px] text-[11.5px] text-gray-500")
+                span(class="flex items-center gap-[5px]")
+                  span(class="w-[11px] h-[11px] rounded bg-emerald-100 border border-emerald-300 inline-block")
+                  | Disponible
+                span(class="flex items-center gap-[5px]")
+                  span(class="w-[11px] h-[11px] rounded bg-amber-100 border border-amber-300 inline-block")
+                  | Ocupado
+                if citaReprogramar
+                  span(class="flex items-center gap-[5px]")
+                    span(class="w-[11px] h-[11px] rounded bg-blue-100 border border-blue-300 inline-block")
+                    | Tu cita actual
+                span(class="flex items-center gap-[5px]")
+                  span(class="w-[11px] h-[11px] rounded bg-gray-100 border border-gray-300 inline-block")
+                  | No disponible / &lt; 12h
+            div(class="flex flex-wrap gap-[6px]")
+              each etiqueta, idx in etiquetasCortas
+                - const cfgItem = horarioMedico[idx] || horarioMedico[String(idx)]
+                - const franjasItem = obtenerFranjasDia(cfgItem)
+                if franjasItem.length > 0
+                  - const textoFranjas = franjasItem.map(f => `${f.inicio}-${f.fin}`).join(', ')
+                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold")= `${etiqueta}: ${textoFranjas}`
+
+          div(class="overflow-x-auto")
+            div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
+              div(class="bg-transparent")
+              each dia in diasSemana
+                div(class="p-2 text-center font-bold text-gray-700 bg-gray-100 rounded-lg text-[13px] flex flex-col")
+                  span= dia.nombre
+                  span(class="text-[11px] font-normal text-gray-500")= dia.fechaISO
+
+              each hora in horasGrilla
+                div(class="flex items-center justify-center font-bold text-gray-500 text-[12px]")= hora
+                
+                each dia, i in diasSemana
+                  - const cfgDia = horarioMedico[i] || horarioMedico[String(i)]
+                  - const franjasDia = obtenerFranjasDia(cfgDia)
+                  - const trabajaEnSlot = franjasDia.some(f => hora >= f.inicio && hora < f.fin)
+                  - const slotMs = new Date(`${dia.fechaISO}T${hora}:00-05:00`).getTime()
+                  - const esPasado = slotMs <= referenciaAhoraMs
+                  - const cumpleAnticipacion = (slotMs - referenciaAhoraMs) >= anticipacionMinimaMs
+                  - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora && c.hora.startsWith(hora.substring(0, 2)))
+                  - const esCitaActual = Boolean(citaReprogramar && cita && String(cita.id) === String(citaReprogramar.id))
+                  if esCitaActual
+                    div(class="min-h-[58px] p-2 rounded-lg bg-blue-50 border border-blue-300 text-blue-800 text-[11px] flex flex-col justify-center text-center font-bold leading-tight select-none")
+                      span Tu cita actual
+                  else if cita
+                    div(class="min-h-[58px] p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] flex flex-col justify-center text-center font-semibold leading-tight")
+                      span Ocupado
+                  else if !trabajaEnSlot
+                    div(class="min-h-[58px] p-2 rounded-lg bg-gray-100 border border-gray-200 select-none")
+                  else if esPasado || !cumpleAnticipacion
+                    div(title=(esPasado ? 'Horario pasado' : 'Requiere mínimo 12 horas de anticipación') class="min-h-[58px] p-2 rounded-lg bg-gray-100 border border-gray-200 select-none")
+                  else
+                    div(onclick=`abrirModalAgendar('${medicoSeleccionado.id}', '${dia.fechaISO}', '${hora}')` class="min-h-[58px] p-2 rounded-lg bg-emerald-50 border border-emerald-200 transition-colors hover:bg-emerald-200 cursor-pointer flex items-center justify-center text-[12px] font-bold text-emerald-700")
+                      = citaReprogramar ? 'Elegir horario' : 'Reservar'
+      else
+        div(class="bg-white rounded-[16px] p-[40px] text-center border border-gray-200 shadow-sm")
+          i(data-lucide="calendar", class="w-[40px] h-[40px] text-gray-300 mx-auto mb-[15px]")
+          h3(class="text-[18px] font-bold text-gray-700 mb-[5px]") Selecciona un médico para comenzar
+          p(class="text-[14px] text-gray-500") Elige un especialista en el filtro superior para ver sus horarios disponibles y reservar.
+
+    //- MODAL PARA CONFIRMAR LA CITA O REPROGRAMACIÓN
+    div#modalAgendar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
+      div(class="bg-white w-full max-w-[450px] rounded-[15px] shadow-2xl overflow-hidden")
+        div(class="p-[20px] border-b border-gray-200 bg-gray-50")
+          h2(class="text-[18px] font-bold text-black m-0")= citaReprogramar ? 'Confirmar Reprogramación' : 'Confirmar Cita Médica'
+        form#formAgendarCita(action="/citas/crear" method="POST" class="p-[20px] flex flex-col gap-[15px] text-[14px]")
+          input#csrfTokenInput(type="hidden" name="_csrf" value=csrfToken)
+          input#reprogramarCitaIdInput(type="hidden" value=(citaReprogramar ? citaReprogramar.id : ''))
+          input#modalMedicoId(type="hidden" name="medico_id")
+          input#modalFecha(type="hidden" name="fecha")
+          input#modalHora(type="hidden" name="hora")
+
+          if citaReprogramar
+            div(class="flex flex-col gap-[4px] p-[10px_12px] rounded-[8px] bg-blue-50 border border-blue-200 text-[12.5px] text-blue-900")
+              span(class="font-bold") Horario anterior:
+              span= `${citaReprogramar.fecha} a las ${String(citaReprogramar.hora).slice(0, 5)}`
+
+          div(class="flex flex-col gap-[5px]")
+            span(class="font-bold text-gray-700")= citaReprogramar ? 'Nueva fecha seleccionada:' : 'Fecha seleccionada:'
+            p#textoFecha(class="text-gray-900 font-semibold bg-gray-50 p-[8px] rounded-[6px] m-0")
+          
+          div(class="flex flex-col gap-[5px]")
+            span(class="font-bold text-gray-700")= citaReprogramar ? 'Nueva hora seleccionada:' : 'Hora seleccionada:'
+            p#textoHora(class="text-gray-900 font-semibold bg-gray-50 p-[8px] rounded-[6px] m-0")
+
+          if citaReprogramar
+            div(class="flex flex-col gap-[5px]")
+              span(class="font-bold text-gray-700") Motivo de la consulta:
+              p(class="text-gray-700 bg-gray-50 p-[10px] rounded-[8px] m-0 text-[13px]", data-sig-i18n-ignore="true")= citaReprogramar.motivo
+          else
+            div(class="flex flex-col gap-[5px]")
+              label(for="motivo" class="font-bold text-gray-700") Motivo de la consulta:
+              textarea#motivo(name="motivo" rows="3" required class="border border-gray-300 rounded-[8px] p-[10px] outline-none text-[13px]" placeholder="Breve descripción de sus síntomas o motivo...")
+
+          p#errorModalAgendar(class="hidden text-[12px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded-[6px] p-[8px] m-0")
+
+          div(class="flex justify-end gap-[10px] mt-[10px]")
+            button(type="button" onclick="cerrarModalAgendar()" class="bg-gray-200 text-black px-[18px] py-[8px] rounded-[6px] font-bold text-[13px] cursor-pointer hover:bg-gray-300") Cancelar
+            button#btnConfirmarCitaModal(type="submit" class="bg-black text-white px-[20px] py-[8px] rounded-[6px] font-bold text-[13px] cursor-pointer hover:opacity-80")= citaReprogramar ? 'Confirmar Reprogramación' : 'Confirmar Cita'
+
+    script.
+      lucide.createIcons();
+
+      const ANTICIPACION_MINIMA_MS = 12 * 60 * 60 * 1000;
+
+      function esHorarioAnticipadoValido(fecha, hora) {
+        if (!fecha || !hora) return false;
+        const slotMs = new Date(`${fecha}T${hora.slice(0, 5)}:00-05:00`).getTime();
+        if (Number.isNaN(slotMs)) return false;
+        return (slotMs - Date.now()) >= ANTICIPACION_MINIMA_MS;
+      }
+
+      function abrirModalAgendar(medicoId, fecha, hora) {
+        if (!esHorarioAnticipadoValido(fecha, hora)) {
+          window.location.reload();
+          return;
+        }
+        const errorBox = document.getElementById('errorModalAgendar');
+        errorBox.classList.add('hidden');
+        errorBox.innerText = '';
+
+        document.getElementById('modalMedicoId').value = medicoId;
+        document.getElementById('modalFecha').value = fecha;
+        document.getElementById('modalHora').value = hora;
+        document.getElementById('textoFecha').innerText = fecha;
+        document.getElementById('textoHora').innerText = hora;
+        document.getElementById('modalAgendar').classList.remove('hidden');
+      }
+
+      function cerrarModalAgendar() {
+        document.getElementById('modalAgendar').classList.add('hidden');
+      }
+
+      document.getElementById('formAgendarCita').addEventListener('submit', async (e) => {
+        const fecha = document.getElementById('modalFecha').value;
+        const hora = document.getElementById('modalHora').value;
+        const errorBox = document.getElementById('errorModalAgendar');
+
+        if (!esHorarioAnticipadoValido(fecha, hora)) {
+          e.preventDefault();
+          errorBox.innerText = 'Este horario ya no cumple con las 12 horas mínimas de anticipación. Cierra y selecciona otro bloque.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+
+        const reprogramarId = document.getElementById('reprogramarCitaIdInput').value;
+        if (!reprogramarId) return;
+
+        e.preventDefault();
+        const btnSubmit = document.getElementById('btnConfirmarCitaModal');
+        const csrf = document.getElementById('csrfTokenInput').value;
+
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = 'Reprogramando...';
+
+        try {
+          const respuesta = await fetch(`/citas/${reprogramarId}/reprogramar`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'CSRF-Token': csrf
+            },
+            body: JSON.stringify({
+              nuevaFecha: fecha,
+              nuevaHora: hora,
+              _csrf: csrf
+            })
+          });
+
+          const resultado = await respuesta.json();
+
+          if (respuesta.ok) {
+            window.location.href = '/patientPanel?reprogramada=1';
+            return;
+          }
+
+          errorBox.innerText = resultado.error || 'No fue posible reprogramar la cita en ese horario.';
+          errorBox.classList.remove('hidden');
+        } catch (err) {
+          console.error('Error al reprogramar:', err);
+          errorBox.innerText = 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.';
+          errorBox.classList.remove('hidden');
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.innerText = 'Confirmar Reprogramación';
+        }
+      });

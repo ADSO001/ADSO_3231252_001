@@ -1,0 +1,36 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    title= tituloPagina
+    link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/account-messages.css")
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body.sig-account-message
+    main.mensaje-card
+      img.sig-message-logo(src="/img/logo.png" alt="SIGCMI")
+      - const fallo = typeof error !== 'undefined' && error
+      - const recuperacion = /contraseña/i.test(tituloPagina)
+      .sig-message-icon(class=fallo ? 'is-warning' : '')
+        svg(viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+          if fallo
+            circle(cx="12" cy="12" r="9")
+            path(d="M12 7v6m0 4h.01")
+          else
+            circle(cx="12" cy="12" r="9")
+            path(d="m8 12 3 3 5-6")
+      h1= fallo ? (recuperacion ? 'No se pudo restablecer la contraseña' : 'No se pudo confirmar la cuenta') : tituloPagina
+      p.sig-message-summary= mensaje
+      if fallo
+        p.sig-message-note= recuperacion ? 'El enlace puede haber dejado de ser válido. Solicita un nuevo correo de recuperación.' : 'Revisa el enlace de confirmación de tu correo. Si el problema continúa, contacta al administrador.'
+      else
+        p.sig-message-note= recuperacion ? 'Ya puedes iniciar sesión con tu correo electrónico y tu nueva contraseña.' : 'Tu cuenta está activa. Ya puedes iniciar sesión con tu correo electrónico y contraseña.'
+      if fallo && recuperacion
+        a.mensaje-accion(href="/forgotPassword") Solicitar un nuevo enlace
+      else
+        a.mensaje-accion(href="/login") Volver al inicio de sesión

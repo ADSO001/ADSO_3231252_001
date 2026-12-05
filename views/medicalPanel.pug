@@ -1,0 +1,1022 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    include layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title SIGCMI - Panel Médico
+    link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
+    link(rel="stylesheet" href="/css/notificaciones.css")
+    link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
+    link(rel="icon", href="/img/favicon.png", type="image/png")
+    style.
+      body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #1f2937; min-height: 100vh; }
+      body.doctor-body { background: #f4f6f9; }
+      .doctor-header { min-height: 88px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dce2e9; }
+      .doctor-header-left { display: flex; align-items: center; min-width: 0; }
+      .doctor-header-logo { width: 90px; height: 85px; object-fit: contain; border-right: 1px solid #e5e7eb; padding-right: 10px; margin-right: 10px; flex-shrink: 0; }
+      .doctor-badge { border: 1px solid #d1d5db; border-radius: 8px; padding: 5px 15px; margin-left: 20px; min-width: 0; }
+      .doctor-header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+      .header-btn-secondary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s, border-color .2s; }
+      .header-btn-secondary:hover { background: #eef2f6; border-color: #94a3b8; }
+      .header-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px; border-radius: 10px; border: none; background: #172033; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .2s, background-color .2s; }
+      .header-btn-primary:hover { background: #24304a; }
+
+      /* Botón hamburguesa y cajón móvil (ocultos en escritorio) */
+      .mobile-menu-btn { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #172033; font-size: 18px; cursor: pointer; flex-shrink: 0; margin-left: 12px; transition: background-color .2s; }
+      .mobile-menu-btn:hover { background: #eef2f6; }
+
+      .mobile-menu-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 60; justify-content: flex-end; }
+      .mobile-menu-overlay.is-open { display: flex; }
+      .mobile-drawer { width: min(310px, 85vw); height: 100%; background: #fff; padding: 20px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-shadow: -8px 0 24px rgba(15, 23, 42, 0.14); overflow-y: auto; box-sizing: border-box; }
+      .mobile-drawer-top { display: flex; flex-direction: column; gap: 16px; }
+      .mobile-drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+      .mobile-drawer-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 20px; line-height: 1; cursor: pointer; }
+      .mobile-drawer-doctor { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+      .mobile-drawer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin: 0 0 8px; }
+      .mobile-drawer-nav { display: flex; flex-direction: column; gap: 8px; }
+      .mobile-nav-item { width: 100%; min-height: 42px; padding: 0 14px; border: 1px solid #dce2e9; border-radius: 9999px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: background-color .2s, border-color .2s; }
+      .mobile-nav-item:hover { background: #f1f5f9; }
+      .mobile-nav-item.is-active { background: #e2e8f0; border-color: #cbd5e1; color: #111827; font-weight: 600; }
+      .mobile-drawer-actions { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+      .mobile-drawer-actions a { width: 100%; }
+      .mobile-drawer-actions .header-btn-secondary,
+      .mobile-drawer-actions .header-btn-primary { width: 100%; height: 42px; justify-content: center; font-size: 14px; box-sizing: border-box; }
+
+      .panel-main { width: calc(100% - 48px); max-width: 1540px; margin: 0 auto; padding: 28px 0 42px; }
+      .metricas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
+      .metrica-card { position: relative; min-height: 112px; padding: 20px 22px; border: 1px solid #dce2e9; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.045); }
+      .metrica-card h3 { color: #334155; font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+      .metrica-card p.metric-value { color: #111827; font-size: 28px; font-weight: 700; line-height: 1.15; margin: 0 0 5px; }
+      .metrica-card p.metric-caption { color: #64748b; font-size: 12px; margin: 0; }
+      .metrica-icon { position: absolute; top: 19px; right: 20px; color: #8290a3; font-size: 21px; }
+
+      /* Pestañas */
+      .doctor-tabs { display: flex; flex-direction: row; gap: 10px; margin-bottom: 20px; }
+      .doctor-tab { flex: 1; height: 42px; padding: 0 18px; border: 1px solid #dce2e9; border-radius: 10px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: background-color .2s, border-color .2s; }
+      .doctor-tab:hover { background: #f1f5f9; }
+      .doctor-tab.is-active { background: #e2e8f0; border-color: #cbd5e1; color: #111827; font-weight: 600; }
+      .tab-counter { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 9999px; font-size: 11px; font-weight: 700; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+
+      /* Secciones */
+      .seccion-agenda { padding: 26px; margin-bottom: 22px; border: 1px solid #dce2e9; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.045); }
+      .seccion-header { margin-bottom: 22px; }
+      .seccion-header h4 { font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 4px; }
+      .seccion-header p { font-size: 13px; color: #64748b; margin: 0; }
+
+      /* Solicitudes de citas */
+      .solicitudes-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+      .solicitudes-lista { display: flex; flex-direction: column; gap: 16px; }
+      .solicitud-card { display: grid; grid-template-columns: minmax(0, 1fr) 176px; align-items: center; gap: 26px; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+      .solicitud-info { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+      .solicitud-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .solicitud-detalles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 22px; row-gap: 12px; }
+      .solicitud-detalle { min-width: 0; margin: 0; color: #526176; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+      .solicitud-detalle i { margin-right: 7px; color: #8290a3; }
+      .solicitud-motivo { margin: 0; padding-top: 12px; border-top: 1px solid #edf0f4; color: #64748b; font-size: 13px; line-height: 1.55; }
+      .solicitud-acciones {
+        width: 176px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+      }
+      .solicitud-acciones form {
+        display: block;
+        width: 100%;
+        margin: 0;
+      }
+      .solicitud-acciones .btn-pastel-green,
+      .solicitud-acciones .btn-pastel-red {
+        width: 100%;
+        min-height: 40px;
+        padding: 9px 14px;
+        font-size: 12px;
+        box-sizing: border-box;
+      }
+      .solicitud-acciones .btn-pastel-red:hover { transform: translateY(-1px); }
+
+      /* Tarjetas de Agenda de hoy y Próximas citas */
+      .citas-lista { display: flex; flex-direction: column; gap: 16px; }
+      .cita-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.04); transition: box-shadow .2s, border-color .2s; }
+      .cita-card:hover { border-color: #cbd5e1; box-shadow: 0 5px 14px rgba(15,23,42,.06); }
+      .cita-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+      .cita-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .cita-fecha-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; color: #111827; }
+      .cita-hora-texto { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #64748b; padding-left: 10px; border-left: 1px solid #dce2e9; }
+      .cita-detalles { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+      .cita-fila { display: flex; align-items: baseline; gap: 10px; }
+      .cita-label { width: 82px; flex-shrink: 0; color: #64748b; font-size: 13px; }
+      .cita-valor { color: #1f2937; font-weight: 600; overflow-wrap: anywhere; }
+      .cita-valor-secundario { color: #475569; font-weight: 400; overflow-wrap: anywhere; }
+      .cita-acciones { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+      .cita-acciones-fila { display: flex; gap: 8px; width: 100%; }
+
+      /* Tarjetas de Historias clínicas */
+      .historias-lista { display: flex; flex-direction: column; gap: 16px; }
+      .historia-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 24px; border: 1px solid #e0e5ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(15,23,42,.04); }
+      .historia-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+      .historia-acciones { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+      /* Badges de Estado Pastel */
+      .status-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: capitalize; letter-spacing: 0.01em; }
+      .status-completada { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+      .status-confirmada { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+      .status-pendiente  { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+      .status-cancelada  { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+      /* Botones de Acción Pastel y Primarios */
+      .btn-action-dark { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; padding: 8px 14px; border-radius: 8px; border: none; background: #172033; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .2s, transform .15s; text-decoration: none; }
+      .btn-action-dark:hover { background: #24304a; transform: translateY(-1px); }
+
+      .btn-pastel-green { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 9px 14px; border-radius: 8px; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .2s, transform .15s; }
+      .btn-pastel-green:hover { background: #bbf7d0; transform: translateY(-1px); }
+
+      .btn-pastel-blue { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 36px; padding: 8px 12px; border-radius: 8px; background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
+      .btn-pastel-blue:hover { background: #bfdbfe; }
+
+      .btn-pastel-red { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 36px; padding: 8px 12px; border-radius: 8px; background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color .2s; text-decoration: none; }
+      .btn-pastel-red:hover { background: #fecaca; }
+
+      .solicitud-acciones .btn-pastel-red { min-height: 40px; font-size: 12px; }
+      .solicitud-acciones .btn-pastel-red:hover { transform: translateY(-1px); }
+
+      @media (max-width: 1100px) { .solicitud-detalles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 900px) {
+        .panel-main { width: calc(100% - 32px); }
+        .solicitud-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+        .solicitud-acciones { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .cita-card, .historia-card { flex-direction: column; align-items: flex-start; gap: 18px; }
+        .cita-acciones, .historia-acciones { width: 100%; }
+      }
+      @media (max-width: 768px) {
+        .doctor-header { padding: 10px 14px; min-height: 76px; }
+        .doctor-header-logo { width: 72px; height: 60px; padding-right: 8px; margin-right: 8px; }
+        .doctor-badge { margin-left: 4px; padding: 5px 10px; }
+        .doctor-badge p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .doctor-header-actions { display: none; }
+        .mobile-menu-btn { display: inline-flex; }
+        .doctor-tabs { display: none; }
+      }
+      @media (max-width: 639px) {
+        .panel-main { width: calc(100% - 24px); padding-top: 18px; }
+        .metricas-grid { grid-template-columns: 1fr; gap: 12px; margin-bottom: 18px; }
+        .seccion-agenda { padding: 19px 15px; margin-bottom: 17px; }
+        .solicitudes-heading { align-items: flex-start; flex-direction: column; }
+        .solicitud-card, .cita-card, .historia-card { padding: 18px 15px; }
+        .solicitud-detalles { grid-template-columns: 1fr; }
+        .solicitud-acciones { grid-template-columns: 1fr; }
+        .historia-acciones { flex-direction: column; }
+        .historia-acciones a { width: 100%; }
+      }
+
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body.doctor-body(class="m-0 p-0 box-border text-gray-800")
+    header.doctor-header(class="flex items-center justify-between")
+      div.doctor-header-left
+        img.doctor-header-logo(src="img/logo.png", alt="logo")
+        div.doctor-badge
+          p#nombreMedico(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
+          p#especialidadMedico(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
+
+      div.doctor-header-actions
+        a.header-btn-secondary(href="/mi-perfil")
+          i(class="fa-solid fa-user-pen")
+          | Mi perfil
+
+        a(href="/help", class="no-underline")
+          button(type="button", class="header-btn-secondary")
+            i(class="fa-solid fa-circle-question text-gray-500")
+            | Ayuda
+
+        a(href="/medico/mi-agenda", class="no-underline")
+          button(type="button", class="header-btn-secondary")
+            i(class="fa-solid fa-calendar-days text-gray-500")
+            | Mi Agenda
+
+        a(href="/cerrar-sesion", class="no-underline")
+          button#logout(type="button", class="header-btn-primary")
+            i(class="fa-solid fa-right-from-bracket")
+            | Cerrar sesión
+      button#btnMobileMenu.mobile-menu-btn(type="button", aria-label="Abrir menú", aria-expanded="false", onclick="abrirMenuMovil()")
+        i(class="fa-solid fa-bars")
+
+    //- MENÚ HAMBURGUESA (SOLO MÓVIL)
+    div#mobileMenuOverlay.mobile-menu-overlay(onclick="if (event.target === this) cerrarMenuMovil()")
+      aside.mobile-drawer(aria-label="Menú de navegación")
+        div.mobile-drawer-top
+          div.mobile-drawer-header
+            span(class="text-[16px] font-bold text-gray-900") Menú
+            button.mobile-drawer-close(type="button", aria-label="Cerrar menú", onclick="cerrarMenuMovil()") &times;
+
+          div.mobile-drawer-doctor
+            p(class="text-[14px] font-bold text-gray-900 m-0")= medico ? `Dr. ${medico.nombre}` : (usuario ? `Dr. ${usuario.nombre}` : 'Dr. Médico')
+            p(class="text-[12px] text-gray-500 m-0")= medico && medico.especialidad ? medico.especialidad : (usuario && usuario.especialidad ? usuario.especialidad : 'Medicina General')
+
+          div
+            p.mobile-drawer-label Secciones
+            nav.mobile-drawer-nav
+              button#mobileTabSolicitudes.mobile-nav-item.is-active(type="button", onclick="seleccionarPestanaMovil('solicitudes')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-inbox")
+                  | Solicitudes de citas
+                span.tab-counter= solicitudesPendientes ? solicitudesPendientes.length : 0
+
+              button#mobileTabHoy.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('hoy')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-calendar-day")
+                  | Agenda de hoy
+
+              button#mobileTabProximas.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('proximas')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-clock")
+                  | Próximas citas
+
+              button#mobileTabHistorial.mobile-nav-item(type="button", onclick="seleccionarPestanaMovil('historial')")
+                span(class="flex items-center gap-[10px]")
+                  i(class="fa-solid fa-folder")
+                  | Historias clínicas
+
+        div.mobile-drawer-actions
+          a.header-btn-secondary(href="/mi-perfil")
+            i(class="fa-solid fa-user-pen")
+            | Mi perfil
+          a(href="/medico/mi-agenda", class="no-underline")
+            button(type="button", class="header-btn-secondary")
+              i(class="fa-solid fa-calendar-days text-gray-500")
+              | Mi Agenda
+        
+
+          a(href="/help", class="no-underline")
+            button(type="button", class="header-btn-secondary")
+              i(class="fa-solid fa-circle-question text-gray-500")
+              | Ayuda
+
+          a(href="/cerrar-sesion", class="no-underline")
+            button(type="button", class="header-btn-primary")
+              i(class="fa-solid fa-right-from-bracket")
+              | Cerrar sesión
+
+          
+
+    main.panel-main
+      input#csrfToken(type="hidden", value=csrfToken)
+
+      section.metricas-grid
+        div.metrica-card
+          i.metrica-icon(class="fa-solid fa-calendar-day")
+          h3 Citas hoy
+          p#citasHoy.metric-value= citasHoy ? citasHoy.length : 0
+          p.metric-caption Citas programadas
+
+        div.metrica-card
+          i.metrica-icon(class="fa-solid fa-clock")
+          h3 Próximas citas
+          p#proxCita.metric-value= proximasCitas ? proximasCitas.length : 0
+          p.metric-caption Esta semana y siguientes
+
+        div.metrica-card
+          i.metrica-icon(class="fa-solid fa-folder-open")
+          h3 Consultas totales
+          p#ConTotal.metric-value= totalCitas || 0
+          p.metric-caption Registros en el sistema
+
+      //- BARRA DE PESTAÑAS (ESCRITORIO)
+      section.doctor-tabs
+        button#tabSolicitudes.doctor-tab.is-active(onclick="cambiarPestana('solicitudes')")
+          span(class="flex items-center gap-[8px]")
+            i(class="fa-solid fa-inbox")
+            | Solicitudes de citas
+          span.tab-counter= solicitudesPendientes ? solicitudesPendientes.length : 0
+
+        button#tabHoy.doctor-tab(onclick="cambiarPestana('hoy')")
+          span(class="flex items-center gap-[8px]")
+            i(class="fa-solid fa-calendar-day")
+            | Agenda de hoy
+
+        button#tabProximas.doctor-tab(onclick="cambiarPestana('proximas')")
+          span(class="flex items-center gap-[8px]")
+            i(class="fa-solid fa-clock")
+            | Próximas citas
+
+        button#tabHistorial.doctor-tab(onclick="cambiarPestana('historial')")
+          span(class="flex items-center gap-[8px]")
+            i(class="fa-solid fa-folder")
+            | Historias clínicas
+
+      //- SECCIÓN 1 (ACTIVA POR DEFECTO): Solicitudes de citas
+      section#seccionSolicitudes.seccion-agenda
+        div.solicitudes-heading
+          div
+            h4(class="text-[18px] font-bold text-gray-900 mb-[4px]") Solicitudes de citas
+            p(class="text-[13px] text-gray-500 m-0") Revisa y responde las nuevas solicitudes de tus pacientes
+          span.status-badge.status-pendiente= `${solicitudesPendientes ? solicitudesPendientes.length : 0} pendientes`
+
+        if solicitudesPendientes && solicitudesPendientes.length > 0
+          div.solicitudes-lista
+            each cita in solicitudesPendientes
+              article.solicitud-card
+                div.solicitud-info
+                  div.solicitud-titulo
+                    span(class="font-bold text-[15px] text-gray-900")= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
+                    span.status-badge.status-pendiente Pendiente
+                  div.solicitud-detalles
+                    p.solicitud-detalle
+                      i(class="fa-regular fa-calendar")
+                      | #{cita.fecha}
+                    p.solicitud-detalle
+                      i(class="fa-regular fa-clock")
+                      | #{String(cita.hora).slice(0,5)}
+                    p.solicitud-detalle
+                      i(class="fa-solid fa-stethoscope")
+                      | #{cita.especialidad}
+                    p.solicitud-detalle
+                      i(class="fa-regular fa-envelope")
+                      | #{(cita.paciente || {}).email || "No disponible"}
+                  p.solicitud-motivo(data-sig-i18n-ignore="true")= cita.motivo
+                div.solicitud-acciones
+                  form(action=`/medico/citas/${cita.id}/estado` method="POST" class="w-full" onsubmit="return decidirSolicitud(event, this, 'confirmada')")
+                    input(type="hidden" name="_csrf" value=csrfToken)
+                    input(type="hidden" name="decision" value="confirmada")
+                    button(type="submit" class="btn-pastel-green") Confirmar
+                  form(action=`/medico/citas/${cita.id}/estado` method="POST" class="w-full" onsubmit="return decidirSolicitud(event, this, 'cancelada')")
+                    input(type="hidden" name="_csrf" value=csrfToken)
+                    input(type="hidden" name="decision" value="cancelada")
+                    button(type="submit" class="btn-pastel-red") Rechazar
+        else
+          div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
+            i(class="fa-regular fa-calendar-check text-[36px] text-gray-300 mb-[10px]")
+            p(class="text-[14px] text-gray-500 m-0") No tienes solicitudes pendientes por revisar.
+
+      //- SECCIÓN 2: Agenda de hoy
+      section#seccionHoy.seccion-agenda.hidden
+        div.seccion-header
+          h4 Agenda del día
+          p Tus consultas programadas para hoy
+
+        div#lista-pacientes.citas-lista
+          if citasHoy && citasHoy.length > 0
+            each cita in citasHoy
+              div.cita-card
+                div.cita-info
+                  div.cita-header
+                    span.cita-fecha-badge
+                      i(class="fa-regular fa-clock text-gray-400")
+                      | #{String(cita.hora).slice(0,5)}
+                    if cita.estado === 'completada'
+                      span.status-badge.status-completada= cita.estado
+                    else if cita.estado === 'cancelada'
+                      span.status-badge.status-cancelada= cita.estado
+                    else if cita.estado === 'confirmada'
+                      span.status-badge.status-confirmada= cita.estado
+                    else
+                      span.status-badge.status-pendiente= cita.estado || 'Pendiente'
+                  div.cita-detalles
+                    div.cita-fila
+                      span.cita-label Paciente:
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
+                    if cita.especialidad
+                      div.cita-fila
+                        span.cita-label Especialidad:
+                        span.cita-valor-secundario= cita.especialidad
+                    div.cita-fila
+                      span.cita-label Motivo:
+                      span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
+                if cita.estado === 'confirmada'
+                  div.cita-acciones
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
+                    div.cita-acciones-fila
+                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
+                      button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
+          else
+            div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
+              i(class="fa fa-user-clock text-[36px] text-gray-300 mb-[10px]")
+              p(class="text-gray-500 text-[14px] m-0") No hay citas programadas para el día de hoy.
+
+      //- SECCIÓN 3: Próximas Citas
+      section#seccionProximas.seccion-agenda.hidden
+        div.seccion-header
+          h4 Próximas citas
+          p Consultas agendadas para los próximos días
+        
+        div#lista-proximas.citas-lista
+          if proximasCitas && proximasCitas.length > 0
+            each cita in proximasCitas
+              div.cita-card
+                div.cita-info
+                  div.cita-header
+                    span.cita-fecha-badge
+                      i(class="fa-regular fa-calendar text-gray-400")
+                      | #{cita.fecha}
+                    span.cita-hora-texto
+                      i(class="fa-regular fa-clock text-gray-400")
+                      | #{String(cita.hora).slice(0,5)}
+                    if cita.estado === 'completada'
+                      span.status-badge.status-completada= cita.estado
+                    else if cita.estado === 'cancelada'
+                      span.status-badge.status-cancelada= cita.estado
+                    else if cita.estado === 'confirmada'
+                      span.status-badge.status-confirmada= cita.estado
+                    else
+                      span.status-badge.status-pendiente= cita.estado || 'Pendiente'
+                  div.cita-detalles
+                    div.cita-fila
+                      span.cita-label Paciente:
+                      span.cita-valor= `${(cita.paciente || cita.paciente_archivado || {}).nombre || "Paciente"} ${(cita.paciente || cita.paciente_archivado || {}).apellido || ""}`
+                    if cita.especialidad
+                      div.cita-fila
+                        span.cita-label Especialidad:
+                        span.cita-valor-secundario= cita.especialidad
+                    div.cita-fila
+                      span.cita-label Motivo:
+                      span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
+                if cita.estado === 'confirmada'
+                  div.cita-acciones
+                    button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
+                    div.cita-acciones-fila
+                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
+                      button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
+          else
+            div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
+              i(class="fa fa-clock text-[36px] text-gray-300 mb-[10px]")
+              p(class="text-gray-500 text-[14px] m-0") No hay citas agendadas próximamente.
+
+      //- SECCIÓN 4: Historias clínicas de pacientes atendidos
+      section#seccionHistorial.seccion-agenda.hidden
+        div.seccion-header
+          h4 Historias clínicas
+          p Consulta los registros clínicos que has elaborado y las historias de pacientes que has atendido.
+
+        div.historias-lista
+          if historiasClinicas && historiasClinicas.length > 0
+            each historia in historiasClinicas
+              div.historia-card
+                div.historia-info
+                  p(class="text-[11px] uppercase font-bold tracking-wide text-gray-500 m-0")= new Date(historia.fecha_elaboracion).toLocaleString('es-CO', { timeZone: 'America/Bogota' })
+                  h3(class="text-[15px] font-bold text-gray-900 m-0")= `${(historia.paciente || historia.paciente_archivado || {}).nombre || "Paciente"} ${(historia.paciente || historia.paciente_archivado || {}).apellido || ""}`
+                  p(class="text-[13px] text-gray-600 m-0")= `Motivo: ${historia.motivo}`
+                  p(class="text-[13px] text-gray-600 m-0")= `Diagnóstico: ${historia.diagnostico_principal || 'No registrado'} · CIE-10: ${historia.codigo_cie10 || 'No registrado'}`
+                  if historia.medico
+                    p(class="text-[12px] text-gray-500 m-0")= `Atención registrada por: Dr. ${historia.medico.nombre} ${historia.medico.apellido}`
+                  if historia.cita
+                    p(class="text-[12px] text-gray-500 m-0")= `Cita: ${historia.cita.fecha} · ${historia.cita.hora}`
+                div.historia-acciones
+                  a(href=`/historia-clinica/${historia.id}` class="btn-action-dark w-auto px-[16px]") Ver historia
+                  a(href=`/historia-clinica/pdf/${historia.id}` target="_blank" class="btn-pastel-red flex-none px-[16px]") PDF
+          else
+            div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
+              i(class="fa fa-file-medical text-[36px] text-gray-300 mb-[10px]")
+              p(class="text-gray-500 text-[14px] m-0") Aún no has registrado historias clínicas.
+
+    //- MODAL 2: Historia clínica ambulatoria ampliada
+    div#modalCrearHistoria(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[15px] overflow-y-auto")
+      div(class="bg-white w-full max-w-[1000px] rounded-[15px] shadow-2xl overflow-hidden my-6")
+        div(class="p-[20px] border-b border-gray-200 bg-gray-50 flex justify-between items-center gap-3")
+          div
+            h2(class="text-[18px] font-bold text-black m-0") Historia clínica ambulatoria
+            p(class="text-[12px] text-gray-500 mt-1") Registra la información pertinente a esta atención. Los campos no aplicables pueden dejarse vacíos.
+          button(type="button", onclick="cerrarModalCrearHistoria()", class="text-gray-500 hover:text-black font-bold text-[22px]") &times;
+        form#formCrearHistoria(onsubmit="guardarHistoria(event)", class="p-[20px] flex flex-col gap-[18px] text-[14px] max-h-[82vh] overflow-y-auto")
+          input#citaIdHistoria(type="hidden", name="citaId")
+          input(type="hidden", name="_csrf", value=csrfToken)
+          div(class="flex justify-between border border-blue-100 bg-blue-50 p-3 rounded-lg")
+            span(class="font-bold text-gray-700") Paciente:
+            span#crearPacienteNombre(class="text-gray-900 font-semibold") -
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 1. Identificación de la atención
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="motivoConsulta", class="text-xs font-semibold text-gray-600") Motivo de consulta
+                textarea#motivoConsulta(name="motivoConsulta", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="finalidadConsulta", class="text-xs font-semibold text-gray-600") Finalidad de la consulta
+                input#finalidadConsulta(name="finalidadConsulta", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="causaExterna", class="text-xs font-semibold text-gray-600") Causa externa
+                input#causaExterna(name="causaExterna", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="entidadResponsable", class="text-xs font-semibold text-gray-600") EPS / entidad responsable
+                input#entidadResponsable(name="entidadResponsable", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="tipoUsuario", class="text-xs font-semibold text-gray-600") Tipo de usuario
+                input#tipoUsuario(name="tipoUsuario", type="text", placeholder="Contributivo, subsidiado, particular...", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="regimenAfiliacion", class="text-xs font-semibold text-gray-600") Régimen de afiliación
+                input#regimenAfiliacion(name="regimenAfiliacion", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="sedeAtencion", class="text-xs font-semibold text-gray-600") Sede o lugar de atención
+                input#sedeAtencion(name="sedeAtencion", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="modalidadAtencion", class="text-xs font-semibold text-gray-600") Modalidad de atención
+                input#modalidadAtencion(name="modalidadAtencion", type="text", placeholder="Presencial, teleconsulta...", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="acompanante", class="text-xs font-semibold text-gray-600") Acompañante o responsable
+                input#acompanante(name="acompanante", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="parentescoAcompanante", class="text-xs font-semibold text-gray-600") Parentesco
+                input#parentescoAcompanante(name="parentescoAcompanante", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="telefonoAcompanante", class="text-xs font-semibold text-gray-600") Teléfono del acompañante
+                input#telefonoAcompanante(name="telefonoAcompanante", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 2. Antecedentes
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesPersonales", class="text-xs font-semibold text-gray-600") Antecedentes personales
+                textarea#antecedentesPersonales(name="antecedentesPersonales", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesFamiliares", class="text-xs font-semibold text-gray-600") Antecedentes familiares
+                textarea#antecedentesFamiliares(name="antecedentesFamiliares", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesQuirurgicos", class="text-xs font-semibold text-gray-600") Antecedentes quirúrgicos
+                textarea#antecedentesQuirurgicos(name="antecedentesQuirurgicos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesFarmacologicos", class="text-xs font-semibold text-gray-600") Antecedentes farmacológicos
+                textarea#antecedentesFarmacologicos(name="antecedentesFarmacologicos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="alergias", class="text-xs font-semibold text-gray-600") Alergias
+                textarea#alergias(name="alergias", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesPatologicos", class="text-xs font-semibold text-gray-600") Antecedentes patológicos
+                textarea#antecedentesPatologicos(name="antecedentesPatologicos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="habitos", class="text-xs font-semibold text-gray-600") Hábitos y antecedentes relevantes
+                textarea#habitos(name="habitos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="antecedentesGinecoObstetricos", class="text-xs font-semibold text-gray-600") Antecedentes ginecológicos y obstétricos (si aplica)
+                textarea#antecedentesGinecoObstetricos(name="antecedentesGinecoObstetricos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 3. Enfermedad actual
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="enfermedadActual", class="text-xs font-semibold text-gray-600") Descripción de la enfermedad actual
+                textarea#enfermedadActual(name="enfermedadActual", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="fechaInicioSintomas", class="text-xs font-semibold text-gray-600") Fecha de inicio
+                input#fechaInicioSintomas(name="fechaInicioSintomas", type="date", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="tiempoEvolucion", class="text-xs font-semibold text-gray-600") Tiempo de evolución
+                input#tiempoEvolucion(name="tiempoEvolucion", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="sintomasAsociados", class="text-xs font-semibold text-gray-600") Síntomas asociados
+                textarea#sintomasAsociados(name="sintomasAsociados", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="factoresMejoranEmpeoran", class="text-xs font-semibold text-gray-600") Factores que mejoran o empeoran los síntomas
+                textarea#factoresMejoranEmpeoran(name="factoresMejoranEmpeoran", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="tratamientosPrevios", class="text-xs font-semibold text-gray-600") Tratamientos previos
+                textarea#tratamientosPrevios(name="tratamientosPrevios", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 4. Revisión por sistemas
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="revisionCardiovascular", class="text-xs font-semibold text-gray-600") Sistema cardiovascular
+                textarea#revisionCardiovascular(name="revisionCardiovascular", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionRespiratoria", class="text-xs font-semibold text-gray-600") Sistema respiratorio
+                textarea#revisionRespiratoria(name="revisionRespiratoria", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionDigestiva", class="text-xs font-semibold text-gray-600") Sistema digestivo
+                textarea#revisionDigestiva(name="revisionDigestiva", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionNeurologica", class="text-xs font-semibold text-gray-600") Sistema neurológico
+                textarea#revisionNeurologica(name="revisionNeurologica", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionMusculoesqueletica", class="text-xs font-semibold text-gray-600") Sistema musculoesquelético
+                textarea#revisionMusculoesqueletica(name="revisionMusculoesqueletica", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionGenitourinaria", class="text-xs font-semibold text-gray-600") Sistema genitourinario
+                textarea#revisionGenitourinaria(name="revisionGenitourinaria", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionDermatologica", class="text-xs font-semibold text-gray-600") Sistema dermatológico
+                textarea#revisionDermatologica(name="revisionDermatologica", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="revisionOtros", class="text-xs font-semibold text-gray-600") Otros sistemas
+                textarea#revisionOtros(name="revisionOtros", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 5. Signos vitales y antropometría
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="presionArterial", class="text-xs font-semibold text-gray-600") Presión arterial (mmHg)
+                input#presionArterial(name="presionArterial", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="frecuenciaCardiaca", class="text-xs font-semibold text-gray-600") Frecuencia cardíaca (lpm)
+                input#frecuenciaCardiaca(name="frecuenciaCardiaca", type="number" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="frecuenciaRespiratoria", class="text-xs font-semibold text-gray-600") Frecuencia respiratoria (rpm)
+                input#frecuenciaRespiratoria(name="frecuenciaRespiratoria", type="number" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="temperatura", class="text-xs font-semibold text-gray-600") Temperatura (°C)
+                input#temperatura(name="temperatura", type="number" step="0.1" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="saturacionOxigeno", class="text-xs font-semibold text-gray-600") Saturación de oxígeno (%)
+                input#saturacionOxigeno(name="saturacionOxigeno", type="number" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="peso", class="text-xs font-semibold text-gray-600") Peso (kg)
+                input#peso(name="peso", type="number" step="0.1" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="talla", class="text-xs font-semibold text-gray-600") Talla (cm)
+                input#talla(name="talla", type="number" step="0.1" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="imc", class="text-xs font-semibold text-gray-600") Índice de masa corporal
+                input#imc(name="imc", type="number" step="0.1" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 6. Examen físico
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="examenEstadoGeneral", class="text-xs font-semibold text-gray-600") Estado general
+                textarea#examenEstadoGeneral(name="examenEstadoGeneral", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenCabezaCuello", class="text-xs font-semibold text-gray-600") Cabeza y cuello
+                textarea#examenCabezaCuello(name="examenCabezaCuello", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenTorax", class="text-xs font-semibold text-gray-600") Tórax
+                textarea#examenTorax(name="examenTorax", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenCardiopulmonar", class="text-xs font-semibold text-gray-600") Examen cardiopulmonar
+                textarea#examenCardiopulmonar(name="examenCardiopulmonar", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenAbdomen", class="text-xs font-semibold text-gray-600") Abdomen
+                textarea#examenAbdomen(name="examenAbdomen", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenExtremidades", class="text-xs font-semibold text-gray-600") Extremidades
+                textarea#examenExtremidades(name="examenExtremidades", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenNeurologico", class="text-xs font-semibold text-gray-600") Examen neurológico
+                textarea#examenNeurologico(name="examenNeurologico", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenOtros", class="text-xs font-semibold text-gray-600") Otros hallazgos
+                textarea#examenOtros(name="examenOtros", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 7. Diagnóstico y análisis
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="codigoCie10", class="text-xs font-semibold text-gray-600") Código CIE-10 (obligatorio)
+                input#codigoCie10(name="codigoCie10", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="diagnosticoPrincipal", class="text-xs font-semibold text-gray-600") Diagnóstico principal (obligatorio)
+                input#diagnosticoPrincipal(name="diagnosticoPrincipal", type="text", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="diagnosticoSecundario", class="text-xs font-semibold text-gray-600") Diagnósticos secundarios
+                textarea#diagnosticoSecundario(name="diagnosticoSecundario", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="analisisMedico", class="text-xs font-semibold text-gray-600") Análisis médico
+                textarea#analisisMedico(name="analisisMedico", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 8. Plan de manejo
+            div(class="grid grid-cols-1 md:grid-cols-2 gap-3")
+              div(class="flex flex-col gap-1")
+                label(for="planTratamiento", class="text-xs font-semibold text-gray-600") Plan de manejo / tratamiento (obligatorio)
+                textarea#planTratamiento(name="planTratamiento", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="medicamentos", class="text-xs font-semibold text-gray-600") Medicamentos: nombre, dosis, vía, frecuencia y duración
+                textarea#medicamentos(name="medicamentos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="examenesSolicitados", class="text-xs font-semibold text-gray-600") Exámenes solicitados
+                textarea#examenesSolicitados(name="examenesSolicitados", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="procedimientos", class="text-xs font-semibold text-gray-600") Procedimientos
+                textarea#procedimientos(name="procedimientos", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="recomendaciones", class="text-xs font-semibold text-gray-600") Recomendaciones
+                textarea#recomendaciones(name="recomendaciones", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="remisiones", class="text-xs font-semibold text-gray-600") Remisiones
+                textarea#remisiones(name="remisiones", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="incapacidadDias", class="text-xs font-semibold text-gray-600") Días de incapacidad
+                input#incapacidadDias(name="incapacidadDias", type="number" min="0", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="incapacidadMotivo", class="text-xs font-semibold text-gray-600") Motivo de incapacidad
+                textarea#incapacidadMotivo(name="incapacidadMotivo", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+              div(class="flex flex-col gap-1")
+                label(for="fechaControl", class="text-xs font-semibold text-gray-600") Fecha de control
+                input#fechaControl(name="fechaControl", type="date", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]")
+              div(class="flex flex-col gap-1")
+                label(for="observaciones", class="text-xs font-semibold text-gray-600") Observaciones adicionales
+                textarea#observaciones(name="observaciones", rows="2", class="border border-gray-300 rounded-[8px] p-[9px] text-[13px]", placeholder="Registrar información clínica..." )
+          section(class="border-t border-gray-200 pt-4")
+            h3(class="font-bold text-blue-800 mb-3") 9. Firma del médico (obligatoria)
+            p(class="text-sm text-gray-600 mb-2") Dibuja tu firma para confirmar y finalizar la atención.
+            canvas#firmaMedico(width="600", height="180", aria-label="Área para dibujar la firma del médico", style="display:block;width:100%;max-width:600px;height:auto;touch-action:none;background:white;border:1px solid #94a3b8;border-radius:8px;cursor:crosshair;")
+            button(type="button", onclick="limpiarFirmaMedico()", class="bg-gray-200 text-black px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] mt-2") Limpiar firma
+          div(class="flex justify-end gap-[10px] border-t border-gray-200 pt-4")
+            button(type="button", onclick="cerrarModalCrearHistoria()", class="bg-gray-200 text-black px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] cursor-pointer") Cancelar
+            button(type="submit", class="header-btn-primary px-[20px] h-[38px] text-[13px] font-bold") Firmar y finalizar atención
+
+    //- MODAL 3: Reprogramar Cita 
+    div#modalReprogramar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
+      div(class="bg-white w-full max-w-[440px] rounded-[14px] border border-gray-200 shadow-2xl overflow-hidden")
+        div(class="p-[20px] border-b border-gray-200 bg-gray-50")
+          h2(class="text-[18px] font-bold text-gray-900 m-0") Reprogramar Cita
+        form#formReprogramar(onsubmit="guardarReprogramacion(event)", class="p-[22px] flex flex-col gap-[15px] text-[14px]")
+          input#citaIdReprogramar(type="hidden")
+          
+          div(class="flex flex-col gap-[6px]")
+            label(for="nuevaFecha", class="font-bold text-gray-700 text-[13px]") Nueva Fecha:
+            input#nuevaFecha(type="date", required, class="border border-gray-300 rounded-[8px] p-[11px] outline-none text-[13px]")
+            
+          div(class="flex flex-col gap-[6px]")
+            label(for="nuevaHora", class="font-bold text-gray-700 text-[13px]") Nueva Hora:
+            input#nuevaHora(type="time", required, class="border border-gray-300 rounded-[8px] p-[11px] outline-none text-[13px]")
+            
+          div(class="flex justify-end gap-[10px] mt-[10px]")
+            button(type="button", onclick="cerrarModalReprogramar()", class="bg-gray-100 text-gray-800 border border-gray-300 px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] hover:bg-gray-200 transition-colors cursor-pointer") Cancelar
+            button(type="submit", class="btn-pastel-blue flex-none px-[20px] text-[13px]") Reprogramar
+
+    script.
+      function abrirMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.add('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function cerrarMenuMovil() {
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const boton = document.getElementById('btnMobileMenu');
+        if (!overlay) return;
+        overlay.classList.remove('is-open');
+        if (boton) boton.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+      }
+
+      function seleccionarPestanaMovil(pestana) {
+        cambiarPestana(pestana);
+        cerrarMenuMovil();
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          cerrarMenuMovil();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) {
+          cerrarMenuMovil();
+        }
+      });
+
+      async function decidirSolicitud(event, formulario, decision) {
+        event.preventDefault();
+        const esConfirmacion = decision === 'confirmada';
+        const continuar = await confirmarEnAplicacion({
+          titulo: esConfirmacion ? 'Confirmar cita' : 'Rechazar solicitud',
+          mensaje: esConfirmacion ? '¿Deseas confirmar esta cita?' : '¿Deseas rechazar esta solicitud de cita?',
+          textoConfirmar: esConfirmacion ? 'Sí, confirmar' : 'Sí, rechazar',
+          peligro: !esConfirmacion
+        });
+        if (!continuar) return false;
+
+        const boton = formulario.querySelector('button[type="submit"]');
+        if (boton) { boton.disabled = true; boton.textContent = esConfirmacion ? 'Confirmando...' : 'Rechazando...'; }
+        try {
+          const datos = new URLSearchParams(new FormData(formulario));
+          const respuesta = await fetch(formulario.action, {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'CSRF-Token': datos.get('_csrf') || document.getElementById('csrfToken').value
+            },
+            body: datos.toString()
+          });
+          const resultado = await respuesta.json().catch(() => ({}));
+          if (!respuesta.ok) throw new Error(resultado.error || 'No fue posible actualizar la solicitud.');
+          mostrarNotificacion({
+            tipo: 'success',
+            titulo: esConfirmacion ? 'Cita confirmada' : 'Solicitud rechazada',
+            mensaje: esConfirmacion ? 'La cita fue confirmada y se notificó al paciente por correo.' : 'La solicitud fue rechazada y se notificó al paciente por correo.'
+          });
+          window.setTimeout(() => window.location.reload(), 1000);
+        } catch (error) {
+          if (boton) { boton.disabled = false; boton.textContent = esConfirmacion ? 'Confirmar' : 'Rechazar'; }
+          mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo actualizar la cita', mensaje: error.message || 'Inténtalo nuevamente.' });
+        }
+        return false;
+      }
+
+      function cambiarPestana(pestana) {
+        const seccionSolicitudes = document.getElementById('seccionSolicitudes');
+        const seccionHoy = document.getElementById('seccionHoy');
+        const seccionProximas = document.getElementById('seccionProximas');
+        const seccionHistorial = document.getElementById('seccionHistorial');
+
+        const tabSolicitudes = document.getElementById('tabSolicitudes');
+        const tabHoy = document.getElementById('tabHoy');
+        const tabProximas = document.getElementById('tabProximas');
+        const tabHistorial = document.getElementById('tabHistorial');
+
+        const mobileTabSolicitudes = document.getElementById('mobileTabSolicitudes');
+        const mobileTabHoy = document.getElementById('mobileTabHoy');
+        const mobileTabProximas = document.getElementById('mobileTabProximas');
+        const mobileTabHistorial = document.getElementById('mobileTabHistorial');
+
+        seccionSolicitudes.classList.add('hidden');
+        seccionHoy.classList.add('hidden');
+        seccionProximas.classList.add('hidden');
+        seccionHistorial.classList.add('hidden');
+
+        [tabSolicitudes, tabHoy, tabProximas, tabHistorial, mobileTabSolicitudes, mobileTabHoy, mobileTabProximas, mobileTabHistorial].forEach((el) => {
+          if (el) el.classList.remove('is-active');
+        });
+
+        if (pestana === 'solicitudes') {
+          seccionSolicitudes.classList.remove('hidden');
+          if (tabSolicitudes) tabSolicitudes.classList.add('is-active');
+          if (mobileTabSolicitudes) mobileTabSolicitudes.classList.add('is-active');
+        } else if (pestana === 'hoy') {
+          seccionHoy.classList.remove('hidden');
+          if (tabHoy) tabHoy.classList.add('is-active');
+          if (mobileTabHoy) mobileTabHoy.classList.add('is-active');
+        } else if (pestana === 'proximas') {
+          seccionProximas.classList.remove('hidden');
+          if (tabProximas) tabProximas.classList.add('is-active');
+          if (mobileTabProximas) mobileTabProximas.classList.add('is-active');
+        } else {
+          seccionHistorial.classList.remove('hidden');
+          if (tabHistorial) tabHistorial.classList.add('is-active');
+          if (mobileTabHistorial) mobileTabHistorial.classList.add('is-active');
+        }
+      }
+
+      const lienzoFirma = document.getElementById('firmaMedico');
+      const contextoFirma = lienzoFirma.getContext('2d');
+      let trazosFirma = [];
+      let trazoActual = null;
+      let punteroFirma = null;
+      let cantidadPuntosFirma = 0;
+      let distanciaFirma = 0;
+      function limpiarFirmaMedico() {
+        contextoFirma.clearRect(0, 0, 600, 180);
+        trazosFirma = [];
+        trazoActual = null;
+        punteroFirma = null;
+        cantidadPuntosFirma = 0;
+        distanciaFirma = 0;
+      }
+      function puntoFirma(event) {
+        const r = lienzoFirma.getBoundingClientRect();
+        return [Math.max(0, Math.min(600, Math.round((event.clientX-r.left)*600/r.width))), Math.max(0, Math.min(180, Math.round((event.clientY-r.top)*180/r.height)))];
+      }
+      lienzoFirma.addEventListener('pointerdown', event => {
+        if (punteroFirma !== null || trazosFirma.length >= 100 || cantidadPuntosFirma >= 2499 || event.button !== 0) return;
+        event.preventDefault();
+        punteroFirma = event.pointerId;
+        lienzoFirma.setPointerCapture(event.pointerId);
+        trazoActual = [puntoFirma(event)];
+        cantidadPuntosFirma++;
+      });
+      lienzoFirma.addEventListener('pointermove', event => {
+        if (event.pointerId !== punteroFirma || !trazoActual || cantidadPuntosFirma >= 2500) return;
+        const p = puntoFirma(event);
+        const anterior = trazoActual[trazoActual.length-1];
+        const distancia = Math.hypot(p[0]-anterior[0], p[1]-anterior[1]);
+        if (distancia < 2) return;
+        contextoFirma.strokeStyle = '#172554';
+        contextoFirma.lineWidth = 2.5;
+        contextoFirma.lineCap = 'round';
+        contextoFirma.beginPath();
+        contextoFirma.moveTo(...anterior);
+        contextoFirma.lineTo(...p);
+        contextoFirma.stroke();
+        trazoActual.push(p);
+        cantidadPuntosFirma++;
+        distanciaFirma += distancia;
+      });
+      function terminarTrazoFirma(event) {
+        if (event.pointerId !== punteroFirma || !trazoActual) return;
+        if (trazoActual.length > 1) trazosFirma.push(trazoActual);
+        else cantidadPuntosFirma--;
+        trazoActual = null;
+        punteroFirma = null;
+      }
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(tipo => lienzoFirma.addEventListener(tipo, terminarTrazoFirma));
+
+      function abrirModalCrearHistoria(citaId, paciente) {
+        limpiarFirmaMedico();
+        document.getElementById('citaIdHistoria').value = citaId;
+        document.getElementById('crearPacienteNombre').innerText = paciente || '-';
+        document.getElementById('modalCrearHistoria').classList.remove('hidden');
+      }
+      function cerrarModalCrearHistoria() {
+        document.getElementById('modalCrearHistoria').classList.add('hidden');
+        document.getElementById('formCrearHistoria').reset();
+        limpiarFirmaMedico();
+      }
+
+      function abrirModalReprogramar(citaId) {
+        document.getElementById('citaIdReprogramar').value = citaId;
+        document.getElementById('modalReprogramar').classList.remove('hidden');
+      }
+      function cerrarModalReprogramar() {
+        document.getElementById('modalReprogramar').classList.add('hidden');
+        document.getElementById('formReprogramar').reset();
+      }
+
+      async function guardarHistoria(event) {
+        event.preventDefault();
+        const formulario = document.getElementById('formCrearHistoria');
+        const datosFormulario = Object.fromEntries(new FormData(formulario).entries());
+        const citaId = datosFormulario.citaId;
+        const csrf = datosFormulario._csrf;
+        const motivo = (datosFormulario.motivoConsulta || '').trim();
+        const codigoCie10 = (datosFormulario.codigoCie10 || '').trim().toUpperCase();
+        const diagnosticoPrincipal = (datosFormulario.diagnosticoPrincipal || '').trim();
+        delete datosFormulario.citaId;
+        delete datosFormulario._csrf;
+        delete datosFormulario.motivoConsulta;
+        delete datosFormulario.codigoCie10;
+        delete datosFormulario.diagnosticoPrincipal;
+
+        if (!motivo || !codigoCie10 || !diagnosticoPrincipal || !(datosFormulario.planTratamiento || '').trim()) {
+          mostrarNotificacion({ tipo: 'warning', titulo: 'Información incompleta', mensaje: 'Completa el motivo, el código CIE-10, el diagnóstico principal y el plan de manejo.' });
+          return;
+        }
+
+        if (punteroFirma !== null || !trazosFirma.length || distanciaFirma < 20) {
+          mostrarNotificacion({ tipo: 'warning', titulo: 'Firma obligatoria', mensaje: 'Dibuja tu firma antes de finalizar la atención.' });
+          lienzoFirma.scrollIntoView({ block: 'center' });
+          return;
+        }
+
+        try {
+          const respuesta = await fetch('/medico/historia-clinica', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+            body: JSON.stringify({ citaId, motivo, codigoCie10, diagnosticoPrincipal, datosClinicos: datosFormulario, firma: trazosFirma, _csrf: csrf })
+          });
+          const resultado = await respuesta.json();
+          if (respuesta.ok) {
+            mostrarNotificacion({ tipo: 'success', titulo: 'Historia clínica guardada', mensaje: resultado.mensaje || 'La atención quedó registrada correctamente.' });
+            window.setTimeout(() => window.location.reload(), 900);
+          } else {
+            mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo guardar', mensaje: resultado.error || 'No fue posible guardar la historia clínica.' });
+          }
+        } catch (error) {
+          console.error('Error al guardar historia clínica:', error);
+          mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible guardar la historia clínica. Revisa tu conexión e inténtalo nuevamente.' });
+        }
+      }
+
+      async function cancelarCita(citaId) {
+        const confirmar = await confirmarEnAplicacion({
+          titulo: 'Cancelar cita',
+          mensaje: '¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer.',
+          textoConfirmar: 'Sí, cancelar cita',
+          peligro: true
+        });
+        if (!confirmar) return;
+        const csrf = document.getElementById('csrfToken').value;
+
+        try {
+            const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+                body: JSON.stringify({ _csrf: csrf })
+            });
+            if(respuesta.ok) {
+                mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
+                window.setTimeout(() => window.location.reload(), 900);
+            } else {
+                mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: 'Ocurrió un problema al cancelar la cita.' });
+            }
+        } catch (error) {
+            console.error('Error al cancelar la cita:', error);
+            mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+        }
+      }
+
+      async function guardarReprogramacion(event) {
+        event.preventDefault();
+        const citaId = document.getElementById('citaIdReprogramar').value;
+        const nuevaFecha = document.getElementById('nuevaFecha').value;
+        const nuevaHora = document.getElementById('nuevaHora').value;
+        const csrf = document.getElementById('csrfToken').value;
+
+        try {
+            const respuesta = await fetch(`/citas/${citaId}/reprogramar`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+                body: JSON.stringify({ nuevaFecha, nuevaHora, _csrf: csrf })
+            });
+            const resultado = await respuesta.json();
+            if(respuesta.ok) {
+                mostrarNotificacion({ tipo: 'success', titulo: 'Cita reprogramada', mensaje: 'La fecha y la hora de la cita se actualizaron correctamente.' });
+                window.setTimeout(() => window.location.reload(), 900); 
+            } else {
+                mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo reprogramar', mensaje: resultado.error || 'Ocurrió un problema al reprogramar la cita.' });
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+        }
+      }
+    script(src="/js/notificaciones.js")

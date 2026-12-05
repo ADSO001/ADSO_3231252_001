@@ -1,0 +1,51 @@
+doctype html
+html(lang="es")
+  head
+    meta(charset="UTF-8")
+    include ../layout/includes/theme-bootstrap.pug
+    link(rel="stylesheet" href="/css/preferences.css")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title= tituloPagina || pagina || 'SIGCMI'
+    link(rel="stylesheet" href="/css/output.css")
+    link(rel="stylesheet" href="/css/card-finishes.css")
+    link(rel="stylesheet" href="/css/account-messages.css")
+    script(src="/js/i18n-catalog.js")
+    script(src="/js/preferences.js")
+
+  body.sig-account-message
+    main.mensaje-card
+      img.sig-message-logo(src="/img/logo.png" alt="SIGCMI")
+      - const tipo = typeof tipoMensaje !== 'undefined' ? tipoMensaje : (/contraseña/i.test(tituloPagina || '') ? 'recuperacion' : (pagina ? 'medico' : 'registro'))
+      - const fallo = tipo === 'registroError' || tipo === 'recuperacionError'
+      .sig-message-icon(class=fallo ? 'is-warning' : '')
+        svg(viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+          if fallo
+            path(d="M12 8v4m0 4h.01M10.3 3.9 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z")
+          else
+            rect(x="3" y="5" width="18" height="14" rx="3")
+            path(d="m4 7 8 6 8-6")
+      h1= tipo === 'recuperacion' ? 'Revisa tu correo electrónico' : tipo === 'recuperacionError' ? 'No se pudo enviar el correo' : tituloPagina || pagina || 'SIGCMI'
+      p.sig-message-summary= mensaje
+      if typeof correo !== 'undefined' && correo
+        .sig-message-address
+          span Correo electrónico registrado
+          strong= correo
+      if tipo === 'registro' || tipo === 'recuperacion'
+        section.mensaje-pasos(aria-label="Instrucciones")
+          h2 ¿Qué debes hacer ahora?
+          ol
+            li Abre la aplicación o página web donde consultas tu correo electrónico.
+            li Busca el mensaje de SIGCMI SENA en tu bandeja de entrada.
+            if tipo === 'registro'
+              li Abre el mensaje y pulsa «Confirmar cuenta».
+              li Cuando tu cuenta esté confirmada, vuelve a SIGCMI e inicia sesión.
+            else
+              li Abre el mensaje y pulsa «Restablecer ahora».
+              li Escribe tu nueva contraseña, repítela y guarda los cambios. Después podrás iniciar sesión.
+        p.sig-message-note Si no encuentras el correo, espera unos minutos y revisa la carpeta Spam o Correo no deseado.
+      if tipo === 'medico'
+        p.sig-message-note Tu solicitud está pendiente de revisión. Espera la aprobación del administrador antes de iniciar sesión.
+      if tipo === 'recuperacionError'
+        a.mensaje-accion(href="/forgotPassword") Intentar enviar el correo de nuevo
+      else
+        a.mensaje-accion(href="/login") Volver al inicio de sesión
