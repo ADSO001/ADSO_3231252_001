@@ -207,7 +207,8 @@ html(lang="es")
 
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Email
-              input(type="email" name="email" maxlength="254" value= usuario ? usuario.email : '' placeholder="Correo electrónico" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              input#email(type="email" name="email" maxlength="254" list="sugerencias-correo" value= usuario ? usuario.email : '' placeholder="dra.camila.ruiz@gmail.com" class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+              datalist#sugerencias-correo
 
             div
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Contraseña
@@ -674,4 +675,39 @@ html(lang="es")
             toggleFilaDia(dia.idx);
           }
         }
+      })();
+
+      (function () {
+        const inputEmail = document.getElementById('email');
+        const datalist = document.getElementById('sugerencias-correo');
+        if (!inputEmail || !datalist) return;
+
+        const dominios = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];
+
+        const actualizarSugerencias = () => {
+          const valor = inputEmail.value.trim();
+          datalist.innerHTML = '';
+
+          if (!valor || valor.includes(' ')) return;
+
+          const partes = valor.split('@');
+          if (partes.length > 2 || !partes[0]) return;
+
+          const usuario = partes[0];
+          const dominioEscrito = (partes[1] || '').toLowerCase();
+
+          const coincidencias = dominios.filter((d) => d.startsWith(dominioEscrito));
+          if (coincidencias.length === 1 && `${usuario}@${coincidencias[0]}` === valor.toLowerCase()) {
+            return;
+          }
+
+          for (const dominio of coincidencias) {
+            const option = document.createElement('option');
+            option.value = `${usuario}@${dominio}`;
+            datalist.appendChild(option);
+          }
+        };
+
+        inputEmail.addEventListener('input', actualizarSugerencias);
+        actualizarSugerencias();
       })();

@@ -50,7 +50,8 @@ html(lang="es")
             input(type="hidden" name="_csrf" value=csrfToken)
 
             div(class="w-full mb-4")
-              input#email(type="email" name="email" maxlength="254" placeholder="Correo electrónico" value=usuario ? usuario.email : '' class="w-full px-4 py-3 bg-[#f5f5f5] border-none rounded-lg text-base outline-none shadow-inner")
+              input#email(type="email" name="email" maxlength="254" list="sugerencias-correo" placeholder="laura.gomez@gmail.com" value=usuario ? usuario.email : '' class="w-full px-4 py-3 bg-[#f5f5f5] border-none rounded-lg text-base outline-none shadow-inner")
+              datalist#sugerencias-correo
 
             div(class="w-full mb-3")
               input#password(type="password" name="password" maxlength="72" placeholder="Contraseña" class="w-full px-4 py-3 bg-[#f5f5f5] border-none rounded-lg text-base outline-none shadow-inner")
@@ -65,3 +66,39 @@ html(lang="es")
               a(href="/pacientRegistration" class="w-full p-3.5 bg-gray-100 text-gray-800 border-none rounded-lg text-base font-bold cursor-pointer flex justify-center items-center gap-2 hover:bg-gray-200 transition-colors text-center")
                 i(class="fa fa-user-plus")
                 | Crear cuenta
+
+    script.
+      (function () {
+        const inputEmail = document.getElementById('email');
+        const datalist = document.getElementById('sugerencias-correo');
+        if (!inputEmail || !datalist) return;
+
+        const dominios = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];
+
+        const actualizarSugerencias = () => {
+          const valor = inputEmail.value.trim();
+          datalist.innerHTML = '';
+
+          if (!valor || valor.includes(' ')) return;
+
+          const partes = valor.split('@');
+          if (partes.length > 2 || !partes[0]) return;
+
+          const usuario = partes[0];
+          const dominioEscrito = (partes[1] || '').toLowerCase();
+
+          const coincidencias = dominios.filter((d) => d.startsWith(dominioEscrito));
+          if (coincidencias.length === 1 && `${usuario}@${coincidencias[0]}` === valor.toLowerCase()) {
+            return;
+          }
+
+          for (const dominio of coincidencias) {
+            const option = document.createElement('option');
+            option.value = `${usuario}@${dominio}`;
+            datalist.appendChild(option);
+          }
+        };
+
+        inputEmail.addEventListener('input', actualizarSugerencias);
+        actualizarSugerencias();
+      })();
