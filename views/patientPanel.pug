@@ -122,11 +122,7 @@ html(lang="es")
         script(src="/js/preferences.js")
 
     body.patient-body(class="m-0 p-0 text-gray-800")
-        -
-            const hoyBogotaISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-            const citasVisibles = Array.isArray(citas)
-                ? citas.filter(c => c && c.estado !== 'cancelada' && c.fecha >= hoyBogotaISO)
-                : [];
+        - const citasVisibles = Array.isArray(citas) ? citas : [];
 
         header.patient-header
             div.patient-header-left
@@ -269,11 +265,11 @@ html(lang="es")
                                         div.doctor-data-row
                                             i(class="fa fa-phone text-gray-400 w-[14px]")
                                             span(data-sig-i18n-ignore="true")= medico.telefono
-                                        - const dirMed = (medico.direccion_consultorio || medico.direccion || '').trim()
+                                        - const dirMed = (medico.direccion_consultorio || '').trim()
                                         if dirMed
                                             div.doctor-data-row
                                                 i(class="fa fa-location-dot text-gray-400 w-[14px]")
-                                                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirMed)}` target="_blank" rel="noopener noreferrer" class="text-gray-700 hover:text-blue-600 hover:underline no-underline")= `${dirMed} (Ver mapa)`
+                                                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(medico.latitud_consultorio != null && medico.longitud_consultorio != null ? `${medico.latitud_consultorio},${medico.longitud_consultorio}` : dirMed)}` target="_blank" rel="noopener noreferrer" class="text-gray-700 hover:text-blue-600 hover:underline no-underline")= `${dirMed} (Ver mapa)`
                                         div.doctor-data-row
                                             i(class="fa fa-money-bill text-gray-400 w-[14px]")
                                             strong(class="text-gray-900")= medico.precio_consulta ? `$${medico.precio_consulta}` : 'N/A'
@@ -332,12 +328,12 @@ html(lang="es")
                                             div(class="flex flex-wrap gap-x-2 min-w-0")
                                                 span(class="text-gray-400 shrink-0") Motivo del médico:
                                                 span(class="font-semibold text-gray-700 break-words", data-sig-i18n-ignore="true")= cita.motivo_cambio
-                                        - const dirCita = cita.medico ? (cita.medico.direccion_consultorio || cita.medico.direccion || '').trim() : ''
+                                        - const dirCita = cita.medico ? (cita.medico.direccion_consultorio || '').trim() : ''
                                         if dirCita
                                             div(class="flex flex-wrap items-center gap-x-2 min-w-0")
                                                 span(class="text-gray-400 shrink-0") Consultorio:
                                                 span(class="font-bold text-gray-800 break-words")= dirCita
-                                                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirCita)}` target="_blank" rel="noopener noreferrer" class="text-[12px] font-bold text-blue-600 hover:underline no-underline inline-flex items-center gap-[4px]")
+                                                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cita.medico.latitud_consultorio != null && cita.medico.longitud_consultorio != null ? `${cita.medico.latitud_consultorio},${cita.medico.longitud_consultorio}` : dirCita)}` target="_blank" rel="noopener noreferrer" class="text-[12px] font-bold text-blue-600 hover:underline no-underline inline-flex items-center gap-[4px]")
                                                     i(class="fa-solid fa-map-location-dot")
                                                     | Ver en Google Maps
                                 

@@ -1,0 +1,18 @@
+.sig-map-picker(data-map-picker data-address-id=mapAddressId)
+  input(type="hidden" name="latitud_consultorio" value=(usuario && usuario.latitud_consultorio != null ? usuario.latitud_consultorio : ''))
+  input(type="hidden" name="longitud_consultorio" value=(usuario && usuario.longitud_consultorio != null ? usuario.longitud_consultorio : ''))
+  p.sig-map-search-status(data-map-search-status role="status" aria-live="polite")
+  .sig-map-results(data-map-results hidden data-sig-i18n-ignore="true" aria-label="Resultados de direcciones")
+  .sig-map-tools
+    label.sig-map-city-label
+      span Acercar a ciudad
+      select(data-map-city aria-label="Acercar a ciudad")
+        option(value="") Pereira y Dosquebradas
+        optgroup(label="Risaralda")
+          option(value="4.8143,-75.6946") Pereira
+          option(value="4.8417,-75.6701") Dosquebradas
+    button.sig-map-button(type="button" data-map-center) Marcar centro
+    button.sig-map-button(type="button" data-map-clear) Quitar punto
+  p.sig-map-coverage Actualmente solo hay cobertura en Pereira y Dosquebradas, Risaralda. No disponible en otras ciudades o departamentos.
+  .sig-map-canvas(data-map-canvas aria-label="Mapa interactivo del consultorio" data-sig-i18n-ignore="true")
+  p.sig-map-status(data-map-status role="status" aria-live="polite")

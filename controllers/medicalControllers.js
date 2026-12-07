@@ -1,3 +1,4 @@
+import { validarUbicacionConsultorio } from '../helpers/ubicacionConsultorio.js';
 import { check, validationResult } from 'express-validator';
 import fs from 'fs';
 import path from 'path';
@@ -47,6 +48,7 @@ const registrarMedico = async (req, res) => {
     await check('precio_consulta').notEmpty().withMessage('El valor por consulta es obligatorio').run(req);
     await check('horarios').notEmpty().withMessage('Los horarios de atención son obligatorios').run(req);
 
+    const ubicacion = validarUbicacionConsultorio(req.body);
     let resultado = validationResult(req);
 
     const eliminarArchivosSiExisten = () => {
@@ -75,12 +77,12 @@ const registrarMedico = async (req, res) => {
         });
     }
 
-    if (!resultado.isEmpty()) {
+    if (!resultado.isEmpty() || ubicacion.error) {
         eliminarArchivosSiExisten();
         return res.render('medicalRegistration', {
             pagina: 'Registro de Médico - SIGCMI',
             csrfToken: obtenerCsrfToken(req),
-            errores: resultado.array(), 
+            errores: [...resultado.array(), ...(ubicacion.error ? [{ msg: ubicacion.error }] : [])], 
             usuario: req.body
         });
     }
@@ -133,6 +135,7 @@ const registrarMedico = async (req, res) => {
             nombre, apellido, tipo_documento, numero_documento, 
             genero, telefono, direccion,
             direccion_consultorio: direccion_consultorio.trim(),
+            ...ubicacion.valores,
             email, password, 
             rol: 'medico', estado_aprobacion: 'pendiente', confirmado: true, 
             especialidad, tarjeta_profesional, experiencia, precio_consulta, 

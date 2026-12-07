@@ -40,6 +40,8 @@ const Usuario = db.define('usuarios', {
         type: DataTypes.STRING,
         allowNull: true
     },
+    latitud_consultorio: { type: DataTypes.DOUBLE, allowNull: true },
+    longitud_consultorio: { type: DataTypes.DOUBLE, allowNull: true },
     fecha_nacimiento: {
         type: DataTypes.DATEONLY,
         allowNull: true

@@ -8,6 +8,7 @@ html(lang="es")
     title= citaReprogramar ? 'Reprogramar Cita - SIGCMI' : 'Agendar Cita - SIGCMI'
     link(rel="stylesheet" href="/css/output.css")
     link(rel="stylesheet" href="/css/card-finishes.css")
+    include layout/includes/mapa-assets.pug
     script(src="https://unpkg.com/lucide@latest")
     style.
       body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -27,7 +28,7 @@ html(lang="es")
 
     main(class="flex-1 p-[30px] max-w-[1200px] mx-auto w-full")
       
-      if citaReprogramar && medicoSeleccionado
+      if citaReprogramar && medicoSeleccionado && agendaDisponible
         //- TARJETA INFORMATIVA DE LA CITA A REPROGRAMAR
         div(class="mb-[20px] bg-white p-[20px] rounded-[12px] border border-blue-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-[15px]")
           div(class="flex flex-col gap-[6px]")
@@ -61,73 +62,23 @@ html(lang="es")
             pasado: 'No es posible agendar una cita en un día u hora anterior a la actual.',
             anticipacion: 'Las citas deben agendarse con al menos 12 horas de anticipación.',
             ocupado: 'El horario seleccionado acaba de ser ocupado por otro paciente.',
-            fuera_horario: 'El médico no atiende en el horario seleccionado.'
+            fuera_horario: 'El médico no atiende en el horario seleccionado.',
+            agenda_no_disponible: 'No fue posible consultar los horarios. Intenta recargar la página. No se pueden reservar citas hasta verificar la disponibilidad.',
+            medico_no_disponible: 'El médico seleccionado no está disponible. Elige otro especialista.',
+            reprogramacion_invalida: 'Esta cita no está disponible para reprogramar.',
+            error_servidor: 'No fue posible guardar la cita. Inténtalo nuevamente.'
           };
           const textoAlerta = mensajesError[errorAgendamiento] || 'No fue posible agendar la cita en ese horario. Selecciona otro bloque disponible.';
         div(class="mb-[15px] p-[12px_16px] rounded-[10px] bg-red-50 border border-red-200 text-red-700 text-[13px] font-semibold")= textoAlerta
 
-      if medicoSeleccionado
-        -
-          const dirConsultorio = (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion || '').trim();
-          const queryReprogramar = citaReprogramar ? `&reprogramarId=${citaReprogramar.id}` : '';
-          const referenciaAhoraMs = typeof ahoraMs === 'number' ? ahoraMs : Date.now();
-          const anticipacionMinimaMs = 12 * 60 * 60 * 1000;
-          const hoyBogotaISO = new Date(referenciaAhoraMs).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-          const hoyRefDate = new Date(`${hoyBogotaISO}T12:00:00`);
-          const diaHoySem = hoyRefDate.getDay();
-          const diffLunesHoy = hoyRefDate.getDate() - diaHoySem + (diaHoySem === 0 ? -6 : 1);
-          const lunesActualDate = new Date(hoyRefDate.setDate(diffLunesHoy));
-          const lunesActualISO = `${lunesActualDate.getFullYear()}-${String(lunesActualDate.getMonth() + 1).padStart(2, '0')}-${String(lunesActualDate.getDate()).padStart(2, '0')}`;
-          const puedeRetrocederSemana = diasSemana[0].fechaISO > lunesActualISO;
-
-          let horarioMedico = null;
-          if (medicoSeleccionado.horarios_detalle) {
-            try {
-              horarioMedico = typeof medicoSeleccionado.horarios_detalle === 'string'
-                ? JSON.parse(medicoSeleccionado.horarios_detalle)
-                : medicoSeleccionado.horarios_detalle;
-            } catch (e) {
-              horarioMedico = null;
-            }
-          }
-          if (!horarioMedico || typeof horarioMedico !== 'object') {
-            horarioMedico = {
-              0: { activo: true, inicio: '08:00', fin: '20:00' },
-              1: { activo: true, inicio: '08:00', fin: '20:00' },
-              2: { activo: true, inicio: '08:00', fin: '20:00' },
-              3: { activo: true, inicio: '08:00', fin: '20:00' },
-              4: { activo: true, inicio: '08:00', fin: '20:00' },
-              5: { activo: false, inicio: '08:00', fin: '17:00' },
-              6: { activo: false, inicio: '08:00', fin: '17:00' }
-            };
-          }
-          const todasHoras = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
-          const obtenerFranjasDia = (d) => {
-            if (!d || !d.activo) return [];
-            if (Array.isArray(d.franjas) && d.franjas.length > 0) return d.franjas;
-            return d.inicio && d.fin ? [{ inicio: d.inicio, fin: d.fin }] : [];
-          };
-          let minHora = '08:00';
-          let maxHora = '18:00';
-          const todasFranjasActivas = Object.values(horarioMedico).flatMap(obtenerFranjasDia);
-          if (todasFranjasActivas.length > 0) {
-            minHora = todasFranjasActivas.reduce((acc, f) => (f.inicio && f.inicio < acc ? f.inicio : acc), '21:00');
-            maxHora = todasFranjasActivas.reduce((acc, f) => (f.fin && f.fin > acc ? f.fin : acc), '06:00');
-          }
-          if (Array.isArray(citas)) {
-            for (const c of citas) {
-              if (c.hora) {
-                const hSlot = c.hora.substring(0, 2) + ':00';
-                if (hSlot < minHora) minHora = hSlot;
-                if (hSlot >= maxHora) {
-                  const sigH = String(Math.min(22, Number(c.hora.substring(0, 2)) + 1)).padStart(2, '0') + ':00';
-                  if (sigH > maxHora) maxHora = sigH;
-                }
-              }
-            }
-          }
-          const horasGrilla = todasHoras.filter(h => h >= minHora && h < maxHora);
-          const etiquetasCortas = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      if medicoSeleccionado && agendaDisponible
+        - const dirConsultorio = String(medicoSeleccionado.direccion_consultorio || '').trim()
+        - const puntoExacto = medicoSeleccionado.latitud_consultorio != null && medicoSeleccionado.longitud_consultorio != null
+        - const consultaMapa = puntoExacto ? `${medicoSeleccionado.latitud_consultorio},${medicoSeleccionado.longitud_consultorio}` : dirConsultorio
+        - const queryReprogramar = citaReprogramar ? `&reprogramarId=${citaReprogramar.id}` : ''
+        - const referenciaAhoraMs = ahoraMs
+        - const anticipacionMinimaMs = 12 * 60 * 60 * 1000
+        - const etiquetasCortas = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
         //- UBICACIÓN DEL CONSULTORIO + GOOGLE MAPS (CORREGIDO CON FLEXBOX)
         if dirConsultorio
@@ -139,17 +90,15 @@ html(lang="es")
                 i(data-lucide="map-pin" style="width:16px;height:16px;color:#ef4444;flex-shrink:0;")
                 span= dirConsultorio
               div(style="margin-top:8px;")
-                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirConsultorio)}` target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;color:#111827;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;")
+                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consultaMapa)}` target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;color:#111827;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;")
                   i(data-lucide="external-link" style="width:14px;height:14px;")
                   | Abrir ubicación en Google Maps
-            div(style="flex:0 1 360px;width:360px;max-width:100%;height:150px;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;background:#f3f4f6;")
-              iframe(
-                title="Ubicación del consultorio en Google Maps"
-                style="width:100%;height:100%;border:0;display:block;"
-                loading="lazy"
-                referrerpolicy="no-referrer-when-downgrade"
-                src=`https://maps.google.com/maps?q=${encodeURIComponent(dirConsultorio)}&t=&z=16&ie=UTF8&iwloc=&output=embed`
-              )
+            div(style="flex:1 1 360px;min-width:0;max-width:100%;border-radius:10px;overflow:hidden;")
+              if puntoExacto
+                .sig-map-canvas.sig-map-readonly(data-map-view data-lat=medicoSeleccionado.latitud_consultorio data-lng=medicoSeleccionado.longitud_consultorio aria-label="Ubicación exacta del consultorio" data-sig-i18n-ignore="true")
+              else
+                iframe(title="Ubicación aproximada del consultorio" style="width:100%;height:245px;border:0;display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=`https://maps.google.com/maps?q=${encodeURIComponent(dirConsultorio)}&t=&z=16&ie=UTF8&iwloc=&output=embed`)
+                p(style="font-size:12px;margin:6px 0 0;") Ubicación aproximada según la dirección registrada.
 
         //- NAVEGACIÓN DE SEMANAS
         div(class="flex flex-col md:flex-row justify-between items-center mb-[15px] bg-white p-[10px_20px] rounded-[12px] border border-gray-200 shadow-sm gap-[10px]")
@@ -188,6 +137,8 @@ html(lang="es")
                   - const textoFranjas = franjasItem.map(f => `${f.inicio}-${f.fin}`).join(', ')
                   span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold whitespace-nowrap")= `${etiqueta}: ${textoFranjas}`
 
+          if !horasGrilla.length
+            p(class="text-center text-gray-500 py-[20px]") El médico no tiene horarios de atención configurados.
           div(class="overflow-x-auto")
             div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
               div(class="bg-transparent")
@@ -206,7 +157,7 @@ html(lang="es")
                   - const slotMs = new Date(`${dia.fechaISO}T${hora}:00-05:00`).getTime()
                   - const esPasado = slotMs <= referenciaAhoraMs
                   - const cumpleAnticipacion = (slotMs - referenciaAhoraMs) >= anticipacionMinimaMs
-                  - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora && c.hora.startsWith(hora.substring(0, 2)))
+                  - const cita = citas.find(c => c.fecha === dia.fechaISO && c.hora && String(c.hora).startsWith(hora.substring(0, 2)))
                   - const esCitaActual = Boolean(citaReprogramar && cita && String(cita.id) === String(citaReprogramar.id))
                   if esCitaActual
                     div(class="min-h-[58px] p-2 rounded-lg bg-blue-50 border border-blue-300 text-blue-800 text-[11px] flex flex-col justify-center text-center font-bold leading-tight select-none")
@@ -221,7 +172,7 @@ html(lang="es")
                   else
                     div(onclick=`abrirModalAgendar('${medicoSeleccionado.id}', '${dia.fechaISO}', '${hora}')` class="min-h-[58px] p-2 rounded-lg bg-emerald-50 border border-emerald-200 transition-colors hover:bg-emerald-200 cursor-pointer flex items-center justify-center text-[12px] font-bold text-emerald-700")
                       = citaReprogramar ? 'Elegir horario' : 'Reservar'
-      else
+      else if agendaDisponible
         div(class="bg-white rounded-[16px] p-[40px] text-center border border-gray-200 shadow-sm")
           i(data-lucide="calendar", class="w-[40px] h-[40px] text-gray-300 mx-auto mb-[15px]")
           h3(class="text-[18px] font-bold text-gray-700 mb-[5px]") Selecciona un médico para comenzar
@@ -252,13 +203,13 @@ html(lang="es")
             span(class="font-bold text-gray-700")= citaReprogramar ? 'Nueva hora seleccionada:' : 'Hora seleccionada:'
             p#textoHora(class="text-gray-900 font-semibold bg-gray-50 p-[8px] rounded-[6px] m-0")
 
-          if medicoSeleccionado && (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion)
-            - const dirModal = (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion).trim()
+          if agendaDisponible && medicoSeleccionado && medicoSeleccionado.direccion_consultorio
+            - const dirModal = String(medicoSeleccionado.direccion_consultorio).trim()
             div(class="flex flex-col gap-[5px]")
               span(class="font-bold text-gray-700") Dirección del consultorio:
               div(class="flex items-center justify-between gap-[8px] bg-gray-50 p-[8px_10px] rounded-[6px]")
                 span(class="text-gray-900 font-semibold text-[13px]")= dirModal
-                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirModal)}` target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:underline no-underline shrink-0") Ver mapa ↗
+                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(medicoSeleccionado.latitud_consultorio != null && medicoSeleccionado.longitud_consultorio != null ? `${medicoSeleccionado.latitud_consultorio},${medicoSeleccionado.longitud_consultorio}` : dirModal)}` target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:underline no-underline shrink-0") Ver mapa ↗
 
           if citaReprogramar
             div(class="flex flex-col gap-[5px]")
@@ -276,7 +227,7 @@ html(lang="es")
             button#btnConfirmarCitaModal(type="submit" class="bg-black text-white px-[20px] py-[8px] rounded-[6px] font-bold text-[13px] cursor-pointer hover:opacity-80")= citaReprogramar ? 'Confirmar Reprogramación' : 'Confirmar Cita'
 
     script.
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
 
       const ANTICIPACION_MINIMA_MS = 12 * 60 * 60 * 1000;
 

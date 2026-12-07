@@ -1,0 +1,25 @@
+.sig-map-picker {margin-top:12px;min-width:0;width:100%;font-size:13px;color:inherit}
+.sig-map-picker .sig-map-help,.sig-map-picker .sig-map-status {font-size:12px;margin:8px 0;color:inherit;line-height:1.5}
+.sig-map-tools {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:8px 0}
+.sig-map-picker .sig-map-city-label {display:flex;flex-direction:column;gap:4px;margin:0;flex:1;min-width:135px;font-size:12px;font-weight:600}
+.sig-map-picker select,.sig-map-picker button.sig-map-button {border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;font-size:12px;line-height:1.4;margin:0;background:#f8fafc;color:#1f2937;font-weight:600;cursor:pointer}
+.sig-map-canvas {height:300px;width:100%;border:1px solid #cbd5e1;border-radius:9px;overflow:hidden;isolation:isolate;z-index:0;background:#e5e7eb;color:#111827}
+.sig-map-canvas.sig-map-readonly {height:245px}
+.sig-map-canvas .leaflet-control a {color:#111827!important;background-color:white!important;text-decoration:none!important}
+.sig-map-canvas .leaflet-control-attribution {color:#111827!important;background:#ffffffe0!important;font-size:10px}
+.sig-map-canvas img {max-width:none!important;max-height:none!important}
+.sig-map-canvas .leaflet-marker-icon {cursor:grab}
+html[data-sig-theme="dark"] .sig-map-picker button.sig-map-button,html[data-sig-theme="dark"] .sig-map-picker select {background:#252e3a;color:#f0f3f8;border-color:#475569}
+@media(max-width:480px){.sig-map-canvas{height:260px}.sig-map-canvas.sig-map-readonly{height:220px}}
+
+.sig-map-search-status {font-size:12px;line-height:1.5;margin:4px 0;color:inherit}
+.sig-map-results:not([hidden]) {display:flex;flex-direction:column;gap:4px;margin:6px 0 12px;max-height:220px;overflow:auto}
+.sig-map-picker button.sig-map-result {width:100%;text-align:left;border:1px solid #cbd5e1;border-radius:6px;padding:9px 10px;margin:0;background:#f8fafc;color:#1f2937;font-size:12px;line-height:1.5;cursor:pointer;overflow-wrap:anywhere}
+.sig-map-picker button.sig-map-result:hover,.sig-map-picker button.sig-map-result:focus-visible {border-color:#2563eb;background:#eff6ff}
+html[data-sig-theme="dark"] .sig-map-picker button.sig-map-result {background:#252e3a;color:#f0f3f8;border-color:#475569}
+html[data-sig-theme="dark"] .sig-map-picker button.sig-map-result:hover,html[data-sig-theme="dark"] .sig-map-picker button.sig-map-result:focus-visible {background:#334155;border-color:#93c5fd}
+
+.sig-map-picker .sig-map-status:empty,.sig-map-picker .sig-map-search-status:empty {display:none}
+.sig-map-picker .sig-map-status:not(:empty),.sig-map-picker .sig-map-search-status:not(:empty) {margin:5px 0}
+
+.sig-map-picker .sig-map-coverage {font-size:12px;line-height:1.5;margin:6px 0 10px;color:inherit;opacity:.85}

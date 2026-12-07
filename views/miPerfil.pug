@@ -9,6 +9,8 @@ html(lang="es")
     link(rel="stylesheet" href="/css/output.css")
     link(rel="stylesheet" href="/css/card-finishes.css")
     link(rel="stylesheet" href="/css/perfil.css")
+    if usuario.rol === 'medico'
+      include layout/includes/mapa-assets.pug
     script(src="/js/i18n-catalog.js")
     script(src="/js/preferences.js")
 
@@ -41,31 +43,13 @@ html(lang="es")
         label(for="direccion")= usuario.rol === 'medico' ? 'Dirección de residencia' : 'Dirección'
         input#direccion(name="direccion" value=usuario.direccion required maxlength="200" placeholder="Ej. Calle 10 # 5-20")
         if usuario.rol === 'medico'
-          - var dirMapaInicial = encodeURIComponent(usuario.direccion_consultorio || usuario.direccion || 'Pereira');
           label(for="direccion_consultorio") Dirección del consultorio
           input#direccion_consultorio(name="direccion_consultorio" value=usuario.direccion_consultorio required maxlength="255" placeholder="Ej. Cra. 7 # 18-21, Consultorio 402")
-          div(style="margin-top:8px;")
-            a#linkMapaPerfil(href='https://www.google.com/maps/search/?api=1&query=' + dirMapaInicial target="_blank" rel="noopener noreferrer" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;") Ver consultorio en Google Maps ↗
-            iframe#iframeMapaPerfil(title="Mapa del consultorio" style="width:100%;height:190px;border:1px solid #d1d5db;border-radius:8px;margin-top:6px;" loading="lazy" src='https://maps.google.com/maps?q=' + dirMapaInicial + '&t=&z=16&ie=UTF8&iwloc=&output=embed')
+          a(data-map-external href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;") Ver consultorio en Google Maps ↗
+          - const mapAddressId = 'direccion_consultorio'
+          include layout/includes/mapa-selector.pug
         if usuario.rol === 'paciente'
           label(for="telefono_emergencia") Teléfono de emergencia
           input#telefono_emergencia(type="tel" name="telefono_emergencia" value=usuario.telefono_emergencia required maxlength="255")
         button(type="submit") Guardar cambios
 
-    if usuario.rol === 'medico'
-      script.
-        (function () {
-          var input = document.getElementById('direccion_consultorio');
-          var iframe = document.getElementById('iframeMapaPerfil');
-          var link = document.getElementById('linkMapaPerfil');
-          if (!input || !iframe) return;
-          var timer = null;
-          input.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(function () {
-              var q = encodeURIComponent(input.value.trim() || 'Pereira');
-              iframe.src = 'https://maps.google.com/maps?q=' + q + '&t=&z=16&ie=UTF8&iwloc=&output=embed';
-              if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
-            }, 650);
-          });
-        })();

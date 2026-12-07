@@ -1,5 +1,7 @@
+import { construirSemanaAgenda, obtenerHorarioMedico, obtenerFranjasDia } from '../helpers/agendaPaciente.js';
 import { esAdministrador } from '../helpers/roles.js';
 import { ocultarCorreo } from "../helpers/ocultarCorreo.js";
+import { cancelarCitasVencidasAutomaticamente, obtenerFechaHoyBogotaISO } from "../helpers/citasVencidas.js";
 import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import { check, validationResult } from "express-validator";
 import { Op } from "sequelize";
@@ -17,29 +19,6 @@ const COOKIE_OPCIONES = {
 };
 
 const DURACION_COOKIE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
-
-const obtenerFechaHoyBogotaISO = () => {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-};
-
-const cancelarCitasVencidasPaciente = async (pacienteId) => {
-    const hoyISO = obtenerFechaHoyBogotaISO();
-    await Cita.update(
-        {
-            estado: 'cancelada',
-            motivo_cambio: 'Cancelada automáticamente al pasar la fecha acordada.',
-            token_decision_hash: null,
-            token_decision_expira: null
-        },
-        {
-            where: {
-                paciente_id: pacienteId,
-                fecha: { [Op.lt]: hoyISO },
-                estado: { [Op.in]: ['pendiente', 'confirmada'] }
-            }
-        }
-    );
-};
 
 const redirigirPorRol = (res, rol) => {
     if (esAdministrador(rol)) return res.redirect("/adminPanel");
@@ -123,17 +102,21 @@ const verPatientPanel = async (req, res) => {
     const pacienteId = req.usuario.id;
 
     try {
-        // Cancela automáticamente citas cuya fecha ya pasó antes de consultarlas
-        await cancelarCitasVencidasPaciente(pacienteId);
+        // Una actualización de mantenimiento no debe impedir el acceso al portal.
+        try {
+            await cancelarCitasVencidasAutomaticamente({ pacienteId });
+        } catch (error) {
+            console.error('No se pudieron cancelar las citas vencidas del paciente:', error.message);
+        }
 
-        const { especialidad } = req.query;
+        const especialidad = typeof req.query.especialidad === 'string' ? req.query.especialidad.trim() : '';
         const condicionesMedicos = {
             rol: 'medico',
             estado_aprobacion: 'aprobado', estado_cuenta: 'activa'
         };
 
-        if (especialidad && especialidad.trim() !== '') {
-            condicionesMedicos.especialidad = especialidad.trim();
+        if (especialidad) {
+            condicionesMedicos.especialidad = especialidad;
         }
 
         const resultados = await Promise.allSettled([
@@ -158,7 +141,7 @@ const verPatientPanel = async (req, res) => {
                 include: [{
                     model: Usuario,
                     as: 'medico',
-                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle', 'direccion_consultorio', 'direccion'],
+                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle', 'direccion_consultorio', 'latitud_consultorio', 'longitud_consultorio'],
                     required: false
                 }],
                 order: [['fecha', 'ASC'], ['hora', 'ASC']]
@@ -183,6 +166,8 @@ const verPatientPanel = async (req, res) => {
         const medicos = obtenerValor(resultados[0], 'los médicos');
         const medicosDisponibles = obtenerValor(resultados[1], 'las especialidades');
         const misCitas = obtenerValor(resultados[2], 'las citas del paciente');
+        const hoyBogotaISO = obtenerFechaHoyBogotaISO();
+        const citasVisibles = misCitas.filter(cita => cita && cita.estado !== 'cancelada' && cita.fecha >= hoyBogotaISO);
         const historiasClinicas = obtenerValor(resultados[3], 'las historias clínicas');
         const especialidades = medicosDisponibles.map(m => m.especialidad).filter(Boolean);
 
@@ -191,9 +176,9 @@ const verPatientPanel = async (req, res) => {
             usuario: req.usuario,
             medicos,
             especialidades,
-            citas: misCitas,
+            citas: citasVisibles,
             historiasClinicas,
-            especialidadSeleccionada: especialidad || '',
+            especialidadSeleccionada: especialidad,
             pestanaInicial: Object.prototype.hasOwnProperty.call(req.query, 'especialidad') ? 'buscar' : 'citas',
             csrfToken: req.csrfToken()
         });
@@ -548,105 +533,49 @@ const autenticar = async (req, res) => {
 };
 
 const verAgendaMedicoParaPaciente = async (req, res) => {
+    const ahoraMs = Date.now();
+    const { medicoId, fecha, error, reprogramarId } = req.query;
+    const condicionesMedicos = { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' };
+    const camposMedico = ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta', 'direccion_consultorio', 'latitud_consultorio', 'longitud_consultorio', 'horarios', 'horarios_detalle'];
+    let medicos = [], medicoSeleccionado = null, citaReprogramar = null, citas = [];
+    let errorAgendamiento = typeof error === 'string' ? error : null;
+    let agendaDisponible = true;
+    let horarioMedico = {};
+    let semana = construirSemanaAgenda({ fecha, ahoraMs });
     try {
-        const medicos = await Usuario.findAll({
-            where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
-            attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta', 'direccion_consultorio']
-        });
-
-        const { medicoId, fecha, error, reprogramarId } = req.query;
-
-        let citaReprogramar = null;
+        medicos = await Usuario.findAll({ where: condicionesMedicos, attributes: camposMedico });
         if (reprogramarId) {
-            citaReprogramar = await Cita.findOne({
-                where: {
-                    id: reprogramarId,
-                    paciente_id: req.usuario.id,
-                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
-                },
-                include: [{
-                    model: Usuario,
-                    as: 'medico',
-                    attributes: ['id', 'nombre', 'apellido', 'especialidad', 'direccion_consultorio']
-                }]
-            });
+            if (typeof reprogramarId === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(reprogramarId)) {
+                citaReprogramar = await Cita.findOne({
+                    attributes: ['id', 'medico_id', 'fecha', 'hora', 'motivo'],
+                    where: { id: reprogramarId, paciente_id: req.usuario.id, estado: { [Op.in]: ['pendiente', 'confirmada'] } }
+                });
+            }
+            if (!citaReprogramar) { agendaDisponible = false; errorAgendamiento = 'reprogramacion_invalida'; }
         }
-
         const medicoIdEfectivo = citaReprogramar ? citaReprogramar.medico_id : medicoId;
-        const hoyBogotaISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-
-        let fechaInicial = fecha;
-        if (!fechaInicial && citaReprogramar && citaReprogramar.fecha >= hoyBogotaISO) {
-            fechaInicial = citaReprogramar.fecha;
-        }
-
-        let fechaBase = fechaInicial ? new Date(`${fechaInicial}T12:00:00`) : new Date();
-        
-        let diaSemana = fechaBase.getDay();
-        let diff = fechaBase.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
-        let lunes = new Date(fechaBase.setDate(diff));
-
-        let diasSemana = [];
-        const nombresDias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábados', 'Domingos'];
-        
-        for (let i = 0; i < 7; i++) {
-            let d = new Date(lunes);
-            d.setDate(lunes.getDate() + i);
-            
-            let anio = d.getFullYear();
-            let mes = String(d.getMonth() + 1).padStart(2, '0');
-            let dia = String(d.getDate()).padStart(2, '0');
-            let fechaISO = `${anio}-${mes}-${dia}`;
-            
-            diasSemana.push({
-                nombre: nombresDias[i],
-                fechaISO: fechaISO,
-                texto: `${dia}/${mes}`
-            });
-        }
-
-        let semAnteriorObj = new Date(lunes);
-        semAnteriorObj.setDate(semAnteriorObj.getDate() - 7);
-        let semSiguienteObj = new Date(lunes);
-        semSiguienteObj.setDate(semSiguienteObj.getDate() + 7);
-
-        const formatDateISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-        let citasMedico = [];
-        let medicoSeleccionado = null;
-
         if (medicoIdEfectivo) {
-            medicoSeleccionado = await Usuario.findOne({
-                where: { id: medicoIdEfectivo, rol: "medico", estado_aprobacion: "aprobado", estado_cuenta: "activa" },
-                attributes: { exclude: ['password', 'token'] }
-            });
-            
-            citasMedico = await Cita.findAll({
-                where: {
-                    medico_id: medicoIdEfectivo,
-                    estado: { [Op.in]: ['pendiente', 'confirmada'] }
-                }
+            medicoSeleccionado = medicos.find(m => String(m.id) === String(medicoIdEfectivo)) || null;
+            if (!medicoSeleccionado) { agendaDisponible = false; errorAgendamiento = 'medico_no_disponible'; }
+        }
+        if (medicoSeleccionado && agendaDisponible) {
+            horarioMedico = obtenerHorarioMedico(medicoSeleccionado);
+            semana = construirSemanaAgenda({ fecha, ahoraMs, horario: horarioMedico, citaReprogramar });
+            citas = await Cita.findAll({
+                attributes: ['id', 'fecha', 'hora'],
+                where: { medico_id: medicoSeleccionado.id, estado: { [Op.in]: ['pendiente', 'confirmada'] }, fecha: { [Op.between]: [semana.diasSemana[0].fechaISO, semana.diasSemana[6].fechaISO] } }
             });
         }
-
-        res.render("patientScheduleAppointment", {
-            usuario: req.usuario,
-            medicos,
-            medicoSeleccionado,
-            citaReprogramar,
-            citas: citasMedico,
-            diasSemana,
-            fechaAnterior: formatDateISO(semAnteriorObj),
-            fechaSiguiente: formatDateISO(semSiguienteObj),
-            ahoraMs: Date.now(),
-            errorAgendamiento: error || null,
-            csrfToken: req.csrfToken ? req.csrfToken() : null
-        });
-
-    } catch (error) {
-        console.error("Error al cargar agenda para paciente:", error);
-        res.redirect("/patientPanel");
+    } catch (err) {
+        console.error('Error al cargar agenda para paciente:', err);
+        agendaDisponible = false;
+        errorAgendamiento = 'agenda_no_disponible';
     }
+    return res.render('patientScheduleAppointment', {
+        usuario: req.usuario, medicos, medicoSeleccionado, citaReprogramar, citas,
+        ...semana, horarioMedico, obtenerFranjasDia, ahoraMs, agendaDisponible, errorAgendamiento,
+        csrfToken: req.csrfToken()
+    });
 };
 
 const verificarSesion = async (req, res) => {

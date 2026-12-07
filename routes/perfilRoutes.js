@@ -15,6 +15,10 @@ router.get('/mi-perfil', protegerRuta, propio, (req,res)=>renderPerfil(req,res,{
 router.post('/mi-perfil', protegerRuta, propio, async (req,res)=>{
     const { valores, errores } = validarContacto(req.body,req.usuario.rol);
     if(errores.length) { res.status(400); return renderPerfil(req,res,{errores}); }
+    if (req.usuario.rol === 'medico' && valores.direccion_consultorio !== req.usuario.direccion_consultorio && !Object.hasOwn(valores, 'latitud_consultorio')) {
+        valores.latitud_consultorio = null;
+        valores.longitud_consultorio = null;
+    }
     try {
         await req.usuario.update(valores,{fields:Object.keys(valores)});
         return res.redirect(303,'/mi-perfil?guardado=1');

@@ -2,7 +2,11 @@ import { Op } from 'sequelize';
 import { Cita } from '../models/index.js';
 
 export const obtenerFechaHoyBogotaISO = () => {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const partes = new Intl.DateTimeFormat('en', {
+        timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const valor = tipo => partes.find(parte => parte.type === tipo).value;
+    return `${valor('year')}-${valor('month')}-${valor('day')}`;
 };
 
 export const cancelarCitasVencidasAutomaticamente = async ({ pacienteId = null, medicoId = null } = {}) => {

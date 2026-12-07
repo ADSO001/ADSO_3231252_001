@@ -1,3 +1,5 @@
+import { validarUbicacionConsultorio } from './ubicacionConsultorio.js';
+
 export const cuentaActiva = usuario => Boolean(usuario && (!usuario.estado_cuenta || usuario.estado_cuenta === 'activa'));
 
 export function validarContacto(datos, rol) {
@@ -29,6 +31,11 @@ export function validarContacto(datos, rol) {
                 valores[campo] = valor;
             }
         }
+    }
+    if (rol === 'medico' && (Object.hasOwn(datos, 'latitud_consultorio') || Object.hasOwn(datos, 'longitud_consultorio'))) {
+        const ubicacion = validarUbicacionConsultorio(datos);
+        if (ubicacion.error) errores.push(ubicacion.error);
+        else Object.assign(valores, ubicacion.valores);
     }
     return { valores, errores };
 }

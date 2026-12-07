@@ -1,3 +1,4 @@
+import { obtenerHorarioMedico, obtenerFranjasDia } from '../helpers/agendaPaciente.js';
 import { cuentaActiva } from "../helpers/estadoCuenta.js";
 import db from '../config/db.js';
 import { Cita, Usuario } from '../models/index.js';
@@ -10,98 +11,6 @@ import {
 } from '../helpers/whatsapp.js';
 
 const solicitudesEnProceso = new Set();
-
-const HORARIO_POR_DEFECTO = {
-    0: { activo: true, inicio: '08:00', fin: '20:00' },
-    1: { activo: true, inicio: '08:00', fin: '20:00' },
-    2: { activo: true, inicio: '08:00', fin: '20:00' },
-    3: { activo: true, inicio: '08:00', fin: '20:00' },
-    4: { activo: true, inicio: '08:00', fin: '20:00' },
-    5: { activo: false, inicio: '08:00', fin: '17:00' },
-    6: { activo: false, inicio: '08:00', fin: '17:00' }
-};
-
-const normalizarHoraTexto = (hStr, ampm = '') => {
-    const partes = hStr.split(':');
-    let hora = Number(partes[0]);
-    const min = partes[1] ? partes[1].padStart(2, '0') : '00';
-    const sufijo = ampm.toUpperCase();
-    if (sufijo === 'PM' && hora < 12) hora += 12;
-    if (sufijo === 'AM' && hora === 12) hora = 0;
-    return `${String(hora).padStart(2, '0')}:${min}`;
-};
-
-const parsearHorarioTextoLegado = (texto) => {
-    if (!texto || typeof texto !== 'string') return null;
-
-    const base = {
-        0: { activo: false, inicio: '08:00', fin: '17:00' },
-        1: { activo: false, inicio: '08:00', fin: '17:00' },
-        2: { activo: false, inicio: '08:00', fin: '17:00' },
-        3: { activo: false, inicio: '08:00', fin: '17:00' },
-        4: { activo: false, inicio: '08:00', fin: '17:00' },
-        5: { activo: false, inicio: '08:00', fin: '17:00' },
-        6: { activo: false, inicio: '08:00', fin: '17:00' }
-    };
-
-    const diasClaves = [
-        { idx: 0, regex: /\b(lunes|lun)\b/i },
-        { idx: 1, regex: /\b(martes|mar)\b/i },
-        { idx: 2, regex: /\b(mi[eé]rcoles|mi[eé])\b/i },
-        { idx: 3, regex: /\b(jueves|jue)\b/i },
-        { idx: 4, regex: /\b(viernes|vie)\b/i },
-        { idx: 5, regex: /\b(s[aá]bado|s[aá]b)\b/i },
-        { idx: 6, regex: /\b(domingo|dom)\b/i }
-    ];
-
-    const bloques = texto.split('|');
-    let encontroAlgo = false;
-
-    for (const bloque of bloques) {
-        const horasMatch = bloque.match(/(\d{1,2}(?::\d{2})?)\s*(AM|PM)?\s*(?:-|a|hasta)\s*(\d{1,2}(?::\d{2})?)\s*(AM|PM)?/i);
-        if (!horasMatch) continue;
-
-        const inicio = normalizarHoraTexto(horasMatch[1], horasMatch[2] || '');
-        const fin = normalizarHoraTexto(horasMatch[3], horasMatch[4] || '');
-        const rangoMatch = bloque.match(/\b(lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b|domingo|dom)\b\s*(?:a|-|hasta)\s*\b(lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bado|s[aá]b|domingo|dom)\b/i);
-
-        if (rangoMatch) {
-            const idxInicio = diasClaves.findIndex(d => d.regex.test(rangoMatch[1]));
-            const idxFin = diasClaves.findIndex(d => d.regex.test(rangoMatch[2]));
-            if (idxInicio !== -1 && idxFin !== -1 && idxInicio <= idxFin) {
-                for (let i = idxInicio; i <= idxFin; i++) {
-                    base[i] = { activo: true, inicio, fin };
-                    encontroAlgo = true;
-                }
-                continue;
-            }
-        }
-
-        for (const d of diasClaves) {
-            if (d.regex.test(bloque)) {
-                base[d.idx] = { activo: true, inicio, fin };
-                encontroAlgo = true;
-            }
-        }
-    }
-
-    return encontroAlgo ? base : null;
-};
-
-const obtenerHorarioMedico = (medico) => {
-    if (!medico) return HORARIO_POR_DEFECTO;
-    if (medico.horarios_detalle) {
-        try {
-            const parsed = typeof medico.horarios_detalle === 'string'
-                ? JSON.parse(medico.horarios_detalle)
-                : medico.horarios_detalle;
-            if (parsed && typeof parsed === 'object') return parsed;
-        } catch {
-            // Continúa al respaldo en texto
-        }
-    }
-    return parsearHorarioTextoLegado(medico.horarios) || HORARIO_POR_DEFECTO;
-};
 
 const validarDisponibilidadMedico = async ({
     medico,
@@ -155,11 +64,7 @@ const validarDisponibilidadMedico = async ({
     const horario = obtenerHorarioMedico(medico);
     const cfgDia = horario[diaIdx] || horario[String(diaIdx)];
 
-    const franjasDia = cfgDia && cfgDia.activo
-        ? (Array.isArray(cfgDia.franjas) && cfgDia.franjas.length > 0
-            ? cfgDia.franjas
-            : [{ inicio: cfgDia.inicio, fin: cfgDia.fin }])
-        : [];
+    const franjasDia = obtenerFranjasDia(cfgDia);
 
     const dentroDeFranja = franjasDia.some(
         (f) => f && f.inicio && f.fin && horaHHMM >= f.inicio && horaHHMM < f.fin
