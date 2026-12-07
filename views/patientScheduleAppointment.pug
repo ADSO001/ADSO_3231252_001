@@ -68,6 +68,7 @@ html(lang="es")
 
       if medicoSeleccionado
         -
+          const dirConsultorio = (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion || '').trim();
           const queryReprogramar = citaReprogramar ? `&reprogramarId=${citaReprogramar.id}` : '';
           const referenciaAhoraMs = typeof ahoraMs === 'number' ? ahoraMs : Date.now();
           const anticipacionMinimaMs = 12 * 60 * 60 * 1000;
@@ -128,6 +129,28 @@ html(lang="es")
           const horasGrilla = todasHoras.filter(h => h >= minHora && h < maxHora);
           const etiquetasCortas = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
+        //- UBICACIÓN DEL CONSULTORIO + GOOGLE MAPS (CORREGIDO CON FLEXBOX)
+        if dirConsultorio
+          div(style="margin-bottom:15px;background:#ffffff;padding:18px 20px;border-radius:14px;border:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(0,0,0,0.05);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;")
+            div(style="display:flex;flex-direction:column;gap:6px;flex:1 1 260px;min-width:0;")
+              span(style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#9ca3af;") Ubicación del consultorio
+              h3(style="font-size:16px;font-weight:700;color:#111827;margin:0;")= `Dr. ${medicoSeleccionado.nombre} ${medicoSeleccionado.apellido}`
+              p(style="font-size:13.5px;color:#374151;margin:0;display:flex;align-items:center;gap:6px;")
+                i(data-lucide="map-pin" style="width:16px;height:16px;color:#ef4444;flex-shrink:0;")
+                span= dirConsultorio
+              div(style="margin-top:8px;")
+                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirConsultorio)}` target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;color:#111827;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none;")
+                  i(data-lucide="external-link" style="width:14px;height:14px;")
+                  | Abrir ubicación en Google Maps
+            div(style="flex:0 1 360px;width:360px;max-width:100%;height:150px;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;background:#f3f4f6;")
+              iframe(
+                title="Ubicación del consultorio en Google Maps"
+                style="width:100%;height:100%;border:0;display:block;"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src=`https://maps.google.com/maps?q=${encodeURIComponent(dirConsultorio)}&t=&z=16&ie=UTF8&iwloc=&output=embed`
+              )
+
         //- NAVEGACIÓN DE SEMANAS
         div(class="flex flex-col md:flex-row justify-between items-center mb-[15px] bg-white p-[10px_20px] rounded-[12px] border border-gray-200 shadow-sm gap-[10px]")
           if puedeRetrocederSemana
@@ -138,8 +161,8 @@ html(lang="es")
           a(href=`/paciente/agendar?medicoId=${medicoSeleccionado.id}&fecha=${fechaSiguiente}${queryReprogramar}` class="text-[13px] font-bold text-gray-600 hover:text-black bg-gray-100 px-[15px] py-[8px] rounded-[8px] shadow-sm no-underline") Semana siguiente &rarr;
 
         section(class="bg-white rounded-[16px] p-[20px] border border-gray-200 shadow-sm")
-          div(class="flex flex-col md:flex-row md:items-center justify-between gap-[10px] mb-[15px] pb-[12px] border-b border-gray-100")
-            div(class="flex flex-col gap-[6px]")
+          div(class="flex flex-col md:flex-row md:items-center justify-between gap-[12px] mb-[15px] pb-[12px] border-b border-gray-100")
+            div(class="flex flex-col gap-[6px] shrink-0")
               p(class="text-[13px] text-gray-500 m-0") Haz clic en cualquier recuadro 
                 span(class="font-bold text-emerald-600") Verde (Disponible)
                 = citaReprogramar ? ' para elegir el nuevo horario de tu cita.' : ' para agendar tu cita a esa hora exacta.'
@@ -157,13 +180,13 @@ html(lang="es")
                 span(class="flex items-center gap-[5px]")
                   span(class="w-[11px] h-[11px] rounded bg-gray-100 border border-gray-300 inline-block")
                   | No disponible / &lt; 12h
-            div(class="flex flex-wrap gap-[6px]")
+            div(class="flex flex-wrap md:justify-end gap-[6px]")
               each etiqueta, idx in etiquetasCortas
                 - const cfgItem = horarioMedico[idx] || horarioMedico[String(idx)]
                 - const franjasItem = obtenerFranjasDia(cfgItem)
                 if franjasItem.length > 0
                   - const textoFranjas = franjasItem.map(f => `${f.inicio}-${f.fin}`).join(', ')
-                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold")= `${etiqueta}: ${textoFranjas}`
+                  span(class="px-[9px] py-[3px] rounded-full bg-gray-100 border border-gray-200 text-gray-700 text-[11px] font-semibold whitespace-nowrap")= `${etiqueta}: ${textoFranjas}`
 
           div(class="overflow-x-auto")
             div(class="grid grid-cols-[70px_repeat(7,minmax(120px,1fr))] gap-2 min-w-[900px]")
@@ -206,7 +229,7 @@ html(lang="es")
 
     //- MODAL PARA CONFIRMAR LA CITA O REPROGRAMACIÓN
     div#modalAgendar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
-      div(class="bg-white w-full max-w-[450px] rounded-[15px] shadow-2xl overflow-hidden")
+      div(class="bg-white w-full max-w-[460px] rounded-[15px] shadow-2xl overflow-hidden")
         div(class="p-[20px] border-b border-gray-200 bg-gray-50")
           h2(class="text-[18px] font-bold text-black m-0")= citaReprogramar ? 'Confirmar Reprogramación' : 'Confirmar Cita Médica'
         form#formAgendarCita(action="/citas/crear" method="POST" class="p-[20px] flex flex-col gap-[15px] text-[14px]")
@@ -228,6 +251,14 @@ html(lang="es")
           div(class="flex flex-col gap-[5px]")
             span(class="font-bold text-gray-700")= citaReprogramar ? 'Nueva hora seleccionada:' : 'Hora seleccionada:'
             p#textoHora(class="text-gray-900 font-semibold bg-gray-50 p-[8px] rounded-[6px] m-0")
+
+          if medicoSeleccionado && (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion)
+            - const dirModal = (medicoSeleccionado.direccion_consultorio || medicoSeleccionado.direccion).trim()
+            div(class="flex flex-col gap-[5px]")
+              span(class="font-bold text-gray-700") Dirección del consultorio:
+              div(class="flex items-center justify-between gap-[8px] bg-gray-50 p-[8px_10px] rounded-[6px]")
+                span(class="text-gray-900 font-semibold text-[13px]")= dirModal
+                a(href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dirModal)}` target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:underline no-underline shrink-0") Ver mapa ↗
 
           if citaReprogramar
             div(class="flex flex-col gap-[5px]")

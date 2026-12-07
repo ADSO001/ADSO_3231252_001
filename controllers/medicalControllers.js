@@ -30,7 +30,8 @@ const registrarMedico = async (req, res) => {
         .run(req);
     await check('genero').notEmpty().withMessage('Selecciona tu género').run(req);
     await check('telefono').notEmpty().withMessage('El teléfono es obligatorio').run(req);
-    await check('direccion').notEmpty().withMessage('La dirección es obligatoria').run(req);
+    await check('direccion').notEmpty().withMessage('La dirección de residencia es obligatoria').run(req);
+    await check('direccion_consultorio').trim().notEmpty().withMessage('La dirección del consultorio es obligatoria').run(req);
     await check('email').isEmail().withMessage('Ingresa un correo electrónico válido').run(req);
     await check('password')
         .isLength({ min: 8, max: 72 }).withMessage('La contraseña debe tener entre 8 y 72 caracteres')
@@ -111,7 +112,7 @@ const registrarMedico = async (req, res) => {
 
     const { 
         nombre, apellido, tipo_documento, numero_documento, 
-        genero, telefono, direccion, email, password, 
+        genero, telefono, direccion, direccion_consultorio, email, password, 
         especialidad, tarjeta_profesional, experiencia,
         precio_consulta, horarios
     } = req.body;
@@ -130,7 +131,9 @@ const registrarMedico = async (req, res) => {
     try {
         await Usuario.create({
             nombre, apellido, tipo_documento, numero_documento, 
-            genero, telefono, direccion, email, password, 
+            genero, telefono, direccion,
+            direccion_consultorio: direccion_consultorio.trim(),
+            email, password, 
             rol: 'medico', estado_aprobacion: 'pendiente', confirmado: true, 
             especialidad, tarjeta_profesional, experiencia, precio_consulta, 
             horarios, horarios_detalle: horariosDetalleParsed,

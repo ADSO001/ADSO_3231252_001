@@ -26,8 +26,10 @@ html(lang="es")
       section.perfil-card
         h2 Datos protegidos
         p Si necesitas corregir estos datos, comunícate con el administrador.
+        - var camposProtegidos = [['Nombre completo', usuario.nombre + ' ' + usuario.apellido], ['Documento', usuario.tipo_documento + ' ' + usuario.numero_documento], ['Correo electrónico', usuario.email], ['Fecha de nacimiento', usuario.fecha_nacimiento], ['Género', usuario.genero]];
+        - if (usuario.rol === 'medico') { camposProtegidos.push(['Especialidad', usuario.especialidad], ['Tarjeta profesional', usuario.tarjeta_profesional]); }
         dl.perfil-grid
-          each campo in [['Nombre completo',usuario.nombre+' '+usuario.apellido],['Documento',usuario.tipo_documento+' '+usuario.numero_documento],['Correo electrónico',usuario.email],['Fecha de nacimiento',usuario.fecha_nacimiento],['Género',usuario.genero],...(usuario.rol === 'medico' ? [['Especialidad',usuario.especialidad],['Tarjeta profesional',usuario.tarjeta_profesional]] : [])]
+          each campo in camposProtegidos
             div
               dt= campo[0]
               dd= campo[1] || 'No registrado'
@@ -36,9 +38,34 @@ html(lang="es")
         h2 Datos de contacto
         label(for="telefono") Teléfono
         input#telefono(type="tel" name="telefono" value=usuario.telefono required maxlength="255" placeholder="Ej. 3001234567")
-        label(for="direccion") Dirección
+        label(for="direccion")= usuario.rol === 'medico' ? 'Dirección de residencia' : 'Dirección'
         input#direccion(name="direccion" value=usuario.direccion required maxlength="200" placeholder="Ej. Calle 10 # 5-20")
+        if usuario.rol === 'medico'
+          - var dirMapaInicial = encodeURIComponent(usuario.direccion_consultorio || usuario.direccion || 'Pereira');
+          label(for="direccion_consultorio") Dirección del consultorio
+          input#direccion_consultorio(name="direccion_consultorio" value=usuario.direccion_consultorio required maxlength="255" placeholder="Ej. Cra. 7 # 18-21, Consultorio 402")
+          div(style="margin-top:8px;")
+            a#linkMapaPerfil(href='https://www.google.com/maps/search/?api=1&query=' + dirMapaInicial target="_blank" rel="noopener noreferrer" style="font-size:12.5px;font-weight:700;color:#2563eb;text-decoration:none;") Ver consultorio en Google Maps ↗
+            iframe#iframeMapaPerfil(title="Mapa del consultorio" style="width:100%;height:190px;border:1px solid #d1d5db;border-radius:8px;margin-top:6px;" loading="lazy" src='https://maps.google.com/maps?q=' + dirMapaInicial + '&t=&z=16&ie=UTF8&iwloc=&output=embed')
         if usuario.rol === 'paciente'
           label(for="telefono_emergencia") Teléfono de emergencia
           input#telefono_emergencia(type="tel" name="telefono_emergencia" value=usuario.telefono_emergencia required maxlength="255")
         button(type="submit") Guardar cambios
+
+    if usuario.rol === 'medico'
+      script.
+        (function () {
+          var input = document.getElementById('direccion_consultorio');
+          var iframe = document.getElementById('iframeMapaPerfil');
+          var link = document.getElementById('linkMapaPerfil');
+          if (!input || !iframe) return;
+          var timer = null;
+          input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+              var q = encodeURIComponent(input.value.trim() || 'Pereira');
+              iframe.src = 'https://maps.google.com/maps?q=' + q + '&t=&z=16&ie=UTF8&iwloc=&output=embed';
+              if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
+            }, 650);
+          });
+        })();

@@ -18,7 +18,12 @@ if (process.env.NODE_ENV !== 'test') {
     // Crear tablas nuevas sin alterar las existentes; aplicar migraciones explícitas.
     await db.sync();
     await db.transaction(async transaction => {
-      for (const archivo of ['20261128_estado_cuenta.sql', '20261128_conservar_historial.sql', '20261203_superadmin.sql']) {
+      for (const archivo of [
+        '20261128_estado_cuenta.sql',
+        '20261128_conservar_historial.sql',
+        '20261203_superadmin.sql',
+        '20261206_direccion_consultorio.sql'
+      ]) {
         const sql = await readFile(new URL(`./database/migrations/${archivo}`, import.meta.url), 'utf8');
         await db.query(sql.replace(/^BEGIN;\s*$/m, '').replace(/^COMMIT;\s*$/m, ''), { transaction });
       }

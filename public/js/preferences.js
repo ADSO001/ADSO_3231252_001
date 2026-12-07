@@ -1,17 +1,79 @@
-/* SIGCMI: preferencias locales de tema e idioma, compartidas por todas las vistas. */
+/* SIGCMI: preferencias locales de tema, idioma, tamaño de letra y modo daltónico. */
 (() => {
   'use strict';
   const root = document.documentElement;
-  const dictionaries = { en: window.SIGCMI_TRANSLATIONS || {}, ...(window.SIGCMI_LOCALES || {}) };
+  const extraTranslations = {
+    en: {
+      'Tamaño de letra': 'Font size',
+      'Normal': 'Normal',
+      'Grande': 'Large',
+      'Muy grande': 'Extra large',
+      'Modo daltónico': 'Colorblind mode',
+      'Desactivado': 'Off',
+      'Protanopía': 'Protanopia',
+      'Deuteranopía': 'Deuteranopia',
+      'Tritanopía': 'Tritanopia'
+    },
+    fr: {
+      'Tamaño de letra': 'Taille du texte',
+      'Normal': 'Normale',
+      'Grande': 'Grande',
+      'Muy grande': 'Très grande',
+      'Modo daltónico': 'Mode daltonien',
+      'Desactivado': 'Désactivé',
+      'Protanopía': 'Protanopie',
+      'Deuteranopía': 'Deutéranopie',
+      'Tritanopía': 'Tritanopie'
+    },
+    de: {
+      'Tamaño de letra': 'Schriftgröße',
+      'Normal': 'Normal',
+      'Grande': 'Groß',
+      'Muy grande': 'Sehr groß',
+      'Modo daltónico': 'Farbenblind-Modus',
+      'Desactivado': 'Aus',
+      'Protanopía': 'Protanopie',
+      'Deuteranopía': 'Deuteranopie',
+      'Tritanopía': 'Tritanopie'
+    },
+    pt: {
+      'Tamaño de letra': 'Tamanho da fonte',
+      'Normal': 'Normal',
+      'Grande': 'Grande',
+      'Muy grande': 'Muito grande',
+      'Modo daltónico': 'Modo daltônico',
+      'Desactivado': 'Desativado',
+      'Protanopía': 'Protanopia',
+      'Deuteranopía': 'Deuteranopia',
+      'Tritanopía': 'Tritanopia'
+    }
+  };
+  const baseLocales = window.SIGCMI_LOCALES || {};
+  const dictionaries = {
+    en: { ...(window.SIGCMI_TRANSLATIONS || {}), ...extraTranslations.en },
+    fr: { ...(baseLocales.fr || {}), ...extraTranslations.fr },
+    de: { ...(baseLocales.de || {}), ...extraTranslations.de },
+    pt: { ...(baseLocales.pt || {}), ...extraTranslations.pt }
+  };
   const languages = Object.freeze(['es','en','fr','de','pt']);
+  const fontSizes = Object.freeze(['normal','large','xlarge']);
+  const colorblindModes = Object.freeze(['none','protanopia','deuteranopia','tritanopia']);
   const normalizeLanguage = value => languages.includes(value) ? value : 'es';
+  const normalizeFontSize = value => fontSizes.includes(value) ? value : 'normal';
+  const normalizeColorblind = value => colorblindModes.includes(value) ? value : 'none';
   const THEME_KEY = 'sigcmi.theme';
   const LANGUAGE_KEY = 'sigcmi.language';
+  const FONT_SIZE_KEY = 'sigcmi.fontSize';
+  const COLORBLIND_KEY = 'sigcmi.colorblind';
   const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
   const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage may be disabled */ } };
   let theme = read(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light';
   let language = normalizeLanguage(read(LANGUAGE_KEY, 'es'));
+  let fontSize = normalizeFontSize(read(FONT_SIZE_KEY, 'normal'));
+  let colorblind = normalizeColorblind(read(COLORBLIND_KEY, 'none'));
   root.dataset.sigTheme = theme;
+  root.dataset.sigFontSize = fontSize;
+  root.dataset.sigColorblind = colorblind;
   root.lang = language;
   const originalText = new WeakMap();
   const originalAttrs = new WeakMap();
@@ -111,9 +173,6 @@
       if (child.nodeType === 3) localizeText(child); else localizeAttrs(child);
     }
   }
-  // Deterministic, role-based palette: never read pixels from a canvas.
-  // Privacy protections (e.g. Brave Shields) can alter canvas readback colors.
-  // Neutral surfaces are always neutral; semantic colors are reserved for status/accent UI.
   const palette = {
     surface: '#1b222c', raised: '#252e3a', selected: '#344254', control: '#34465e', hover: '#40536d',
     text: '#f0f3f8', secondary: '#c0cad8', muted: '#a9b6c8', line: '#2d3540', strongLine: '#424c59',
@@ -177,14 +236,12 @@
     if(['amber','yellow','orange'].includes(family))return 'amber';
     if(['purple','violet','fuchsia'].includes(family))return 'violet';
     const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
-    // Explicitly recognize the pale status shades used by existing SIGCMI badges.
     if (max >= 230) {
       if (r-g>=9 && r-b>=9 && Math.abs(g-b)<14) return 'red';
       if (g-r>=9 && g-b>=5) return 'green';
       if (b-r>=16 && b-g>=6) return 'blue';
       if (r-b>=16 && g-b>=10 && r-g<50) return 'amber';
     }
-    // The absolute chroma threshold prevents white / grays from becoming colored.
     if(d<24 || (max<100 && d<48) || (max-min<48 && b>=g && g>=r && b-r<48))return null;
     let h=max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d;
     h=(h*60+360)%360;
@@ -199,10 +256,9 @@
     const hue=getFamily(r,g,b,family), tone=hue?palette[hue]:null;
     let result;
     if(role==='text') {
-      if(light>=235 && !tone)return null; // white text on primary actions stays white
+      if(light>=235 && !tone)return null;
       result=tone?tone.text:light<105?palette.text:light<185?palette.secondary:palette.muted;
     } else if(role==='border') {
-      // Neutral separators; blue is reserved for focus, not card or section outlines.
       const focus = /(?:focus|outline|ring-)/i.test(context);
       const status = hue && hue !== 'blue' && /(?:badge|status|estado|pill|pastel|error|success|warning|notificacion|border-(?:red|green|emerald|amber|yellow|orange))/i.test(context);
       result=focus ? (tone ? tone.line : palette.strongLine) : status ? tone.line : light>170 || hue==='blue' ? palette.line : palette.strongLine;
@@ -253,9 +309,6 @@
   function adaptInline(el) {
     if (!el.matches('#firmaMedico,svg,[data-sig-signature],.sig-preferences *')) adaptStyle(el.style,typeof el.className==='string'?el.className:'');
   }
-  // All views load this script as the last item in <head>, after their CSS.
-  // Synchronous scripts wait for preceding blocking stylesheets, so the dark
-  // palette is ready before the browser can render the document body.
   if (theme === 'dark') adaptSheets();
   const earlyStyles = new MutationObserver(records => {
     if (theme !== 'dark') return;
@@ -272,7 +325,23 @@
     if (changed) adaptSheets();
   });
   earlyStyles.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
-  let themeSelect, languageSelect;
+
+  function ensureColorblindFilters() {
+    if (document.getElementById('sig-cb-svg-filters')) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.id = 'sig-cb-svg-filters';
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    svg.innerHTML = `<defs>
+      <filter id="sig-cb-protanopia"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0 -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+      <filter id="sig-cb-deuteranopia"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0 -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+      <filter id="sig-cb-tritanopia"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0 -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    </defs>`;
+    document.body.append(svg);
+  }
+
+  let themeSelect, languageSelect, fontSizeSelect, colorblindSelect;
   function setTheme(value, persist = true) {
     theme = value === 'dark' ? 'dark' : 'light';
     if (theme === 'dark') adaptSheets();
@@ -288,24 +357,57 @@
     localizeTree(document);
     document.dispatchEvent(new CustomEvent('sigcmi:languagechange', {detail:{language}}));
   }
-  window.SIGCMIPreferences = Object.freeze({ setTheme, setLanguage, t: translate, get theme(){return theme;}, get language(){return language;} });
+  function setFontSize(value, persist = true) {
+    fontSize = normalizeFontSize(value);
+    root.dataset.sigFontSize = fontSize;
+    if (fontSizeSelect) fontSizeSelect.value = fontSize;
+    if (persist) save(FONT_SIZE_KEY, fontSize);
+  }
+  function setColorblind(value, persist = true) {
+    colorblind = normalizeColorblind(value);
+    if (colorblind !== 'none') ensureColorblindFilters();
+    root.dataset.sigColorblind = colorblind;
+    if (colorblindSelect) colorblindSelect.value = colorblind;
+    if (persist) save(COLORBLIND_KEY, colorblind);
+  }
+
+  window.SIGCMIPreferences = Object.freeze({
+    setTheme,
+    setLanguage,
+    setFontSize,
+    setColorblind,
+    t: translate,
+    get theme(){return theme;},
+    get language(){return language;},
+    get fontSize(){return fontSize;},
+    get colorblind(){return colorblind;}
+  });
+
   function mount() {
     earlyStyles.disconnect();
+    ensureColorblindFilters();
     if (document.getElementById('sig-preferences')) return;
     const holder = document.createElement('aside');
     holder.id = 'sig-preferences'; holder.className = 'sig-preferences'; holder.setAttribute('aria-label','Preferencias');
-    holder.innerHTML = `<button type="button" class="sig-preferences-trigger" aria-label="Preferencias" aria-expanded="false" aria-controls="sig-preferences-panel" title="Preferencias"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Preferencias</span></button><div class="sig-preferences-panel" id="sig-preferences-panel" hidden><p class="sig-preferences-heading">Preferencias</p><label class="sig-preferences-row"><span>Tema</span><select id="sig-theme-select"><option value="light">Claro</option><option value="dark">Oscuro</option></select></label><label class="sig-preferences-row"><span>Idioma</span><select id="sig-language-select"><option value="es" translate="no">Español</option><option value="en" translate="no">English</option><option value="fr" translate="no">Français</option><option value="de" translate="no">Deutsch</option><option value="pt" translate="no">Português</option></select></label></div>`;
+    holder.innerHTML = `<button type="button" class="sig-preferences-trigger" aria-label="Preferencias" aria-expanded="false" aria-controls="sig-preferences-panel" title="Preferencias"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Preferencias</span></button><div class="sig-preferences-panel" id="sig-preferences-panel" hidden><p class="sig-preferences-heading">Preferencias</p><label class="sig-preferences-row"><span>Tema</span><select id="sig-theme-select"><option value="light">Claro</option><option value="dark">Oscuro</option></select></label><label class="sig-preferences-row"><span>Idioma</span><select id="sig-language-select"><option value="es" translate="no">Español</option><option value="en" translate="no">English</option><option value="fr" translate="no">Français</option><option value="de" translate="no">Deutsch</option><option value="pt" translate="no">Português</option></select></label><hr class="sig-preferences-divider"><label class="sig-preferences-row"><span>Tamaño de letra</span><select id="sig-fontsize-select"><option value="normal">Normal</option><option value="large">Grande</option><option value="xlarge">Muy grande</option></select></label><label class="sig-preferences-row"><span>Modo daltónico</span><select id="sig-colorblind-select"><option value="none">Desactivado</option><option value="protanopia">Protanopía</option><option value="deuteranopia">Deuteranopía</option><option value="tritanopia">Tritanopía</option></select></label></div>`;
     document.body.append(holder);
     const trigger = holder.querySelector('button'); const panel = holder.querySelector('.sig-preferences-panel');
-    themeSelect = holder.querySelector('#sig-theme-select'); languageSelect = holder.querySelector('#sig-language-select');
-    themeSelect.value = theme; languageSelect.value = language;
+    themeSelect = holder.querySelector('#sig-theme-select');
+    languageSelect = holder.querySelector('#sig-language-select');
+    fontSizeSelect = holder.querySelector('#sig-fontsize-select');
+    colorblindSelect = holder.querySelector('#sig-colorblind-select');
+    themeSelect.value = theme;
+    languageSelect.value = language;
+    fontSizeSelect.value = fontSize;
+    colorblindSelect.value = colorblind;
     const close = () => { panel.hidden = true; trigger.setAttribute('aria-expanded','false'); };
     trigger.addEventListener('click', () => { panel.hidden = !panel.hidden; trigger.setAttribute('aria-expanded',String(!panel.hidden)); });
     document.addEventListener('click', e => { if(!holder.contains(e.target)) close(); });
     holder.addEventListener('keydown', e => { if(e.key==='Escape'){close();trigger.focus();} });
     themeSelect.addEventListener('change', () => setTheme(themeSelect.value));
     languageSelect.addEventListener('change', () => setLanguage(languageSelect.value));
-    // Language and theme are independent; new notifications/modals/labels are handled automatically.
+    fontSizeSelect.addEventListener('change', () => setFontSize(fontSizeSelect.value));
+    colorblindSelect.addEventListener('change', () => setColorblind(colorblindSelect.value));
     const observer = new MutationObserver(records => {
       let sheetsChanged = false;
       for (const rec of records) {
@@ -319,11 +421,15 @@
       if (sheetsChanged && theme === 'dark') adaptSheets();
     });
     observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:[...attrs,'style']});
-    setTheme(theme,false); setLanguage(language,false);
-    // Restore hover transitions after the initial themed frame has painted.
+    setTheme(theme,false); setLanguage(language,false); setFontSize(fontSize,false); setColorblind(colorblind,false);
     requestAnimationFrame(() => requestAnimationFrame(() => { delete root.dataset.sigBooting; }));
   }
   document.addEventListener('DOMContentLoaded', mount, {once:true});
   window.addEventListener('load', () => { if(theme==='dark')adaptSheets(); });
-  window.addEventListener('storage', e => { if(e.key===THEME_KEY)setTheme(e.newValue,false); if(e.key===LANGUAGE_KEY)setLanguage(e.newValue,false); });
+  window.addEventListener('storage', e => {
+    if(e.key===THEME_KEY)setTheme(e.newValue,false);
+    if(e.key===LANGUAGE_KEY)setLanguage(e.newValue,false);
+    if(e.key===FONT_SIZE_KEY)setFontSize(e.newValue,false);
+    if(e.key===COLORBLIND_KEY)setColorblind(e.newValue,false);
+  });
 })();

@@ -2,17 +2,25 @@
 script.
   (() => {
     const root = document.documentElement;
-    let theme = 'light', language = 'es';
+    let theme = 'light', language = 'es', fontSize = 'normal', colorblind = 'none';
     try {
       if (localStorage.getItem('sigcmi.theme') === 'dark') theme = 'dark';
       const savedLanguage = localStorage.getItem('sigcmi.language');
       if (['es','en','fr','de','pt'].includes(savedLanguage)) language = savedLanguage;
+      const savedFontSize = localStorage.getItem('sigcmi.fontSize');
+      if (['normal','large','xlarge'].includes(savedFontSize)) fontSize = savedFontSize;
+      const savedColorblind = localStorage.getItem('sigcmi.colorblind');
+      if (['none','protanopia','deuteranopia','tritanopia'].includes(savedColorblind)) colorblind = savedColorblind;
     } catch (_) {}
     root.dataset.sigTheme = theme;
+    root.dataset.sigFontSize = fontSize;
+    root.dataset.sigColorblind = colorblind;
     root.dataset.sigBooting = 'true';
     root.lang = language;
   })();
 style.
   html[data-sig-theme="dark"] { color-scheme: dark; background: #141922; color: #f0f3f8; }
   html[data-sig-theme="light"] { color-scheme: light; }
+  html[data-sig-font-size="large"] { font-size: 112.5%; }
+  html[data-sig-font-size="xlarge"] { font-size: 125%; }
   html[data-sig-booting] *, html[data-sig-booting] *::before, html[data-sig-booting] *::after { transition: none !important; }

@@ -111,7 +111,7 @@ html(lang="es")
       .cita-label { width: 82px; flex-shrink: 0; color: #64748b; font-size: 13px; }
       .cita-valor { color: #1f2937; font-weight: 600; overflow-wrap: anywhere; }
       .cita-valor-secundario { color: #475569; font-weight: 400; overflow-wrap: anywhere; }
-      .cita-acciones { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
+      .cita-acciones { width: 225px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
       .cita-acciones-fila { display: flex; gap: 8px; width: 100%; }
 
       /* Tarjetas de Historias clínicas */
@@ -122,10 +122,11 @@ html(lang="es")
 
       /* Badges de Estado Pastel */
       .status-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: capitalize; letter-spacing: 0.01em; }
-      .status-completada { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+      .status-completada, .status-cumplida { background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
       .status-confirmada { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
       .status-pendiente  { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
       .status-cancelada  { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+      .status-no-atendida { background-color: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
 
       /* Botones de Acción Pastel y Primarios */
       .btn-action-dark { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 38px; padding: 8px 14px; border-radius: 8px; border: none; background: #172033; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .2s, transform .15s; text-decoration: none; }
@@ -133,6 +134,12 @@ html(lang="es")
 
       .btn-pastel-green { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 9px 14px; border-radius: 8px; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .2s, transform .15s; }
       .btn-pastel-green:hover { background: #bbf7d0; transform: translateY(-1px); }
+
+      .btn-pastel-emerald { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 34px; padding: 7px 10px; border-radius: 8px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
+      .btn-pastel-emerald:hover { background: #a7f3d0; }
+
+      .btn-pastel-amber { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 34px; padding: 7px 10px; border-radius: 8px; background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
+      .btn-pastel-amber:hover { background: #fed7aa; }
 
       .btn-pastel-blue { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 36px; padding: 8px 12px; border-radius: 8px; background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px; font-weight: 700; cursor: pointer; transition: background-color .2s; }
       .btn-pastel-blue:hover { background: #bfdbfe; }
@@ -249,7 +256,6 @@ html(lang="es")
             button(type="button", class="header-btn-secondary")
               i(class="fa-solid fa-calendar-days text-gray-500")
               | Mi Agenda
-        
 
           a(href="/help", class="no-underline")
             button(type="button", class="header-btn-secondary")
@@ -261,10 +267,9 @@ html(lang="es")
               i(class="fa-solid fa-right-from-bracket")
               | Cerrar sesión
 
-          
-
     main.panel-main
       input#csrfToken(type="hidden", value=csrfToken)
+      input#datosMedicoAgenda(type="hidden", value=JSON.stringify({ horarios: (medico && medico.horarios) || (usuario && usuario.horarios) || '', horarios_detalle: (medico && medico.horarios_detalle) || (usuario && usuario.horarios_detalle) || null, citas: [...(citasHoy || []), ...(proximasCitas || []), ...(solicitudesPendientes || [])].map(c => ({ id: c.id, fecha: c.fecha, hora: String(c.hora || '').slice(0, 5), estado: c.estado, pacienteNombre: `${(c.paciente || c.paciente_archivado || {}).nombre || 'Paciente'} ${(c.paciente || c.paciente_archivado || {}).apellido || ''}`.trim(), motivo: c.motivo || '' })) }))
 
       section.metricas-grid
         div.metrica-card
@@ -361,18 +366,22 @@ html(lang="es")
         div#lista-pacientes.citas-lista
           if citasHoy && citasHoy.length > 0
             each cita in citasHoy
+              - var horaCitaHoy = String(cita.hora).slice(0,5);
+              - var citaYaInicioHoy = new Date(cita.fecha + 'T' + horaCitaHoy + ':00-05:00').getTime() <= Date.now();
               div.cita-card
                 div.cita-info
                   div.cita-header
                     span.cita-fecha-badge
                       i(class="fa-regular fa-clock text-gray-400")
-                      | #{String(cita.hora).slice(0,5)}
-                    if cita.estado === 'completada'
-                      span.status-badge.status-completada= cita.estado
+                      | #{horaCitaHoy}
+                    if cita.estado === 'completada' || cita.estado === 'cumplida'
+                      span.status-badge.status-cumplida= cita.estado === 'cumplida' ? 'Cumplida' : 'Completada'
+                    else if cita.estado === 'no_atendida'
+                      span.status-badge.status-no-atendida No atendida
                     else if cita.estado === 'cancelada'
-                      span.status-badge.status-cancelada= cita.estado
+                      span.status-badge.status-cancelada Cancelada
                     else if cita.estado === 'confirmada'
-                      span.status-badge.status-confirmada= cita.estado
+                      span.status-badge.status-confirmada Confirmada
                     else
                       span.status-badge.status-pendiente= cita.estado || 'Pendiente'
                   div.cita-detalles
@@ -386,12 +395,20 @@ html(lang="es")
                     div.cita-fila
                       span.cita-label Motivo:
                       span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
+                    if cita.motivo_cambio
+                      div.cita-fila
+                        span.cita-label Justificación:
+                        span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo_cambio
                 if cita.estado === 'confirmada'
                   div.cita-acciones
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
+                    if citaYaInicioHoy
+                      div.cita-acciones-fila
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida')` class="btn-pastel-emerald") ✓ Cumplida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida')` class="btn-pastel-amber") ✕ No atendida
                     div.cita-acciones-fila
-                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
-                      button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
+                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}', '${cita.fecha}', '${horaCitaHoy}')` class="btn-pastel-blue") Reprogramar
+                      button(type="button" onclick=`abrirModalCancelar('${cita.id}')` class="btn-pastel-red") Cancelar
           else
             div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
               i(class="fa fa-user-clock text-[36px] text-gray-300 mb-[10px]")
@@ -406,6 +423,8 @@ html(lang="es")
         div#lista-proximas.citas-lista
           if proximasCitas && proximasCitas.length > 0
             each cita in proximasCitas
+              - var horaCitaProx = String(cita.hora).slice(0,5);
+              - var citaYaInicioProx = new Date(cita.fecha + 'T' + horaCitaProx + ':00-05:00').getTime() <= Date.now();
               div.cita-card
                 div.cita-info
                   div.cita-header
@@ -414,13 +433,15 @@ html(lang="es")
                       | #{cita.fecha}
                     span.cita-hora-texto
                       i(class="fa-regular fa-clock text-gray-400")
-                      | #{String(cita.hora).slice(0,5)}
-                    if cita.estado === 'completada'
-                      span.status-badge.status-completada= cita.estado
+                      | #{horaCitaProx}
+                    if cita.estado === 'completada' || cita.estado === 'cumplida'
+                      span.status-badge.status-cumplida= cita.estado === 'cumplida' ? 'Cumplida' : 'Completada'
+                    else if cita.estado === 'no_atendida'
+                      span.status-badge.status-no-atendida No atendida
                     else if cita.estado === 'cancelada'
-                      span.status-badge.status-cancelada= cita.estado
+                      span.status-badge.status-cancelada Cancelada
                     else if cita.estado === 'confirmada'
-                      span.status-badge.status-confirmada= cita.estado
+                      span.status-badge.status-confirmada Confirmada
                     else
                       span.status-badge.status-pendiente= cita.estado || 'Pendiente'
                   div.cita-detalles
@@ -434,12 +455,20 @@ html(lang="es")
                     div.cita-fila
                       span.cita-label Motivo:
                       span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo
+                    if cita.motivo_cambio
+                      div.cita-fila
+                        span.cita-label Justificación:
+                        span.cita-valor-secundario(data-sig-i18n-ignore="true")= cita.motivo_cambio
                 if cita.estado === 'confirmada'
                   div.cita-acciones
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
+                    if citaYaInicioProx
+                      div.cita-acciones-fila
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida')` class="btn-pastel-emerald") ✓ Cumplida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida')` class="btn-pastel-amber") ✕ No atendida
                     div.cita-acciones-fila
-                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}')` class="btn-pastel-blue") Reprogramar
-                      button(type="button" onclick=`cancelarCita('${cita.id}')` class="btn-pastel-red") Cancelar
+                      button(type="button" onclick=`abrirModalReprogramar('${cita.id}', '${cita.fecha}', '${horaCitaProx}')` class="btn-pastel-blue") Reprogramar
+                      button(type="button" onclick=`abrirModalCancelar('${cita.id}')` class="btn-pastel-red") Cancelar
           else
             div(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
               i(class="fa fa-clock text-[36px] text-gray-300 mb-[10px]")
@@ -708,27 +737,308 @@ html(lang="es")
             button(type="button", onclick="cerrarModalCrearHistoria()", class="bg-gray-200 text-black px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] cursor-pointer") Cancelar
             button(type="submit", class="header-btn-primary px-[20px] h-[38px] text-[13px] font-bold") Firmar y finalizar atención
 
-    //- MODAL 3: Reprogramar Cita 
-    div#modalReprogramar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
-      div(class="bg-white w-full max-w-[440px] rounded-[14px] border border-gray-200 shadow-2xl overflow-hidden")
-        div(class="p-[20px] border-b border-gray-200 bg-gray-50")
-          h2(class="text-[18px] font-bold text-gray-900 m-0") Reprogramar Cita
-        form#formReprogramar(onsubmit="guardarReprogramacion(event)", class="p-[22px] flex flex-col gap-[15px] text-[14px]")
+    //- MODAL 3: Reprogramar Cita (CALENDARIO SEMANAL IGUAL AL DE USUARIOS + CONFIRMACIÓN)
+    div#modalReprogramar(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center" style="padding:16px;overflow-y:auto;")
+      div(style="background:#ffffff;width:100%;max-width:1100px;border-radius:16px;border:1px solid #e5e7eb;box-shadow:0 20px 45px rgba(15,23,42,0.22);overflow:hidden;margin:auto;max-height:92vh;display:flex;flex-direction:column;")
+        div(style="padding:16px 22px;border-bottom:1px solid #e5e7eb;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:12px;shrink:0;")
+          div
+            h2(style="font-size:18px;font-weight:700;color:#111827;margin:0;") Reprogramar Cita
+            p#subtituloReprogramar(style="font-size:12.5px;color:#64748b;margin:2px 0 0;") Haz clic en un recuadro verde (Elegir horario) para mover la cita
+          button(type="button", onclick="cerrarModalReprogramar()", style="color:#64748b;font-weight:700;font-size:24px;line-height:1;cursor:pointer;background:transparent;border:none;") &times;
+
+        div(style="padding:18px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;")
           input#citaIdReprogramar(type="hidden")
-          
+          input#nuevaFecha(type="hidden")
+          input#nuevaHora(type="hidden")
+
+          //- Tarjeta info cita actual (igual al banner superior de usuarios)
+          div(style="background:#ffffff;padding:14px 18px;border-radius:12px;border:1px solid #bfdbfe;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;")
+            div(style="display:flex;flex-direction:column;gap:4px;")
+              div(style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;")
+                span(style="padding:3px 10px;border-radius:9999px;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;text-transform:uppercase;") Reprogramando cita
+                span#reprogPacienteNombre(style="font-size:13.5px;font-weight:700;color:#111827;") Paciente
+              p(style="font-size:13px;color:#475569;margin:0;")
+                strong Horario actual: 
+                span#reprogHorarioActual -
+              p(style="font-size:12.5px;color:#64748b;margin:0;")
+                strong Motivo: 
+                span#reprogMotivoActual -
+
+          //- Navegación de semanas
+          div(style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:#ffffff;padding:10px 16px;border-radius:12px;border:1px solid #e5e7eb;gap:10px;")
+            button#btnSemanaAnteriorRep(type="button", onclick="cambiarSemanaReprogramar(-7)", style="font-size:13px;font-weight:700;color:#374151;background:#f3f4f6;padding:8px 14px;border-radius:8px;border:none;cursor:pointer;") &larr; Semana anterior
+            span#tituloSemanaRep(style="font-size:14.5px;font-weight:700;color:#1f2937;") Semana
+            button#btnSemanaSiguienteRep(type="button", onclick="cambiarSemanaReprogramar(7)", style="font-size:13px;font-weight:700;color:#374151;background:#f3f4f6;padding:8px 14px;border-radius:8px;border:none;cursor:pointer;") Semana siguiente &rarr;
+
+          //- Leyenda y horarios configurados
+          div(style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid #f1f5f9;")
+            div(style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12px;color:#64748b;")
+              span(style="display:inline-flex;align-items:center;gap:5px;")
+                span(style="width:11px;height:11px;border-radius:3px;background:#d1fae5;border:1px solid #6ee7b7;display:inline-block;")
+                | Disponible
+              span(style="display:inline-flex;align-items:center;gap:5px;")
+                span(style="width:11px;height:11px;border-radius:3px;background:#fef3c7;border:1px solid #fcd34d;display:inline-block;")
+                | Ocupado
+              span(style="display:inline-flex;align-items:center;gap:5px;")
+                span(style="width:11px;height:11px;border-radius:3px;background:#dbeafe;border:1px solid #93c5fd;display:inline-block;")
+                | Cita actual
+              span(style="display:inline-flex;align-items:center;gap:5px;")
+                span(style="width:11px;height:11px;border-radius:3px;background:#f3f4f6;border:1px solid #d1d5db;display:inline-block;")
+                | No disponible
+            div#resumenHorariosMedico(style="display:flex;flex-wrap:wrap;gap:6px;")
+
+          //- Grilla semanal de 7 días (igual a patientScheduleAppoiment)
+          div(style="overflow-x:auto;")
+            div#grillaSemanalReprogramar(style="display:grid;grid-template-columns:70px repeat(7,minmax(115px,1fr));gap:8px;min-width:880px;")
+
+    //- MODAL SECUNDARIO: Confirmar Reprogramación (se abre al hacer clic en un bloque verde)
+    div#modalConfirmarReprogMedico(class="hidden fixed inset-0 bg-black/50 flex items-center justify-center" style="z-index:60;padding:16px;")
+      div(style="background:#ffffff;width:100%;max-width:460px;border-radius:15px;box-shadow:0 20px 40px rgba(0,0,0,0.25);overflow:hidden;")
+        div(style="padding:18px 20px;border-bottom:1px solid #e5e7eb;background:#f9fafb;")
+          h2(style="font-size:18px;font-weight:700;color:#111827;margin:0;") Confirmar Reprogramación
+        form#formReprogramar(onsubmit="guardarReprogramacion(event)", style="padding:20px;display:flex;flex-direction:column;gap:14px;font-size:14px;")
+          div(style="display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;color:#1e3a8a;")
+            span(style="font-weight:700;") Horario anterior:
+            span#confRepHorarioAnterior -
+
+          div(style="display:flex;flex-direction:column;gap:5px;")
+            span(style="font-weight:700;color:#374151;") Nueva fecha seleccionada:
+            p#confRepNuevaFecha(style="color:#111827;font-weight:600;background:#f9fafb;padding:8px 10px;border-radius:6px;margin:0;") -
+
+          div(style="display:flex;flex-direction:column;gap:5px;")
+            span(style="font-weight:700;color:#374151;") Nueva hora seleccionada:
+            p#confRepNuevaHora(style="color:#111827;font-weight:600;background:#f9fafb;padding:8px 10px;border-radius:6px;margin:0;") -
+
+          div(style="display:flex;flex-direction:column;gap:5px;")
+            label(for="justificacionReprogramar", style="font-weight:700;color:#374151;") Justificación o motivo (obligatorio):
+            textarea#justificacionReprogramar(rows="3", required, minlength="10", placeholder="Explica al paciente el motivo de la reprogramación (mínimo 10 caracteres)...", style="border:1px solid #d1d5db;border-radius:8px;padding:10px;outline:none;font-size:13px;")
+
+          div(style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;")
+            button(type="button", onclick="cerrarModalConfirmarReprogMedico()", style="background:#e5e7eb;color:#111827;padding:8px 18px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;border:none;") Volver
+            button#btnSubmitReprogramarMedico(type="submit", style="background:#111827;color:#ffffff;padding:8px 20px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;border:none;") Confirmar Reprogramación
+
+    //- MODAL 4: Cancelar Cita (CON JUSTIFICACIÓN OBLIGATORIA)
+    div#modalCancelarCita(class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-[20px]")
+      div(style="background:#ffffff;width:100%;max-width:440px;border-radius:14px;border:1px solid #e5e7eb;box-shadow:0 20px 40px rgba(0,0,0,0.2);overflow:hidden;")
+        div(class="p-[20px] border-b border-gray-200 bg-gray-50")
+          h2(class="text-[18px] font-bold text-gray-900 m-0") Cancelar Cita
+        form#formCancelarCita(onsubmit="confirmarCancelacionMedico(event)", class="p-[22px] flex flex-col gap-[15px] text-[14px]")
+          input#citaIdCancelar(type="hidden")
+
           div(class="flex flex-col gap-[6px]")
-            label(for="nuevaFecha", class="font-bold text-gray-700 text-[13px]") Nueva Fecha:
-            input#nuevaFecha(type="date", required, class="border border-gray-300 rounded-[8px] p-[11px] outline-none text-[13px]")
-            
-          div(class="flex flex-col gap-[6px]")
-            label(for="nuevaHora", class="font-bold text-gray-700 text-[13px]") Nueva Hora:
-            input#nuevaHora(type="time", required, class="border border-gray-300 rounded-[8px] p-[11px] outline-none text-[13px]")
-            
+            label(for="justificacionCancelar", class="font-bold text-gray-700 text-[13px]") Justificación o motivo de cancelación (obligatorio):
+            textarea#justificacionCancelar(rows="3", required, minlength="10", placeholder="Explica al paciente por qué se cancela la cita (mínimo 10 caracteres)...", class="border border-gray-300 rounded-[8px] p-[11px] outline-none text-[13px]")
+
           div(class="flex justify-end gap-[10px] mt-[10px]")
-            button(type="button", onclick="cerrarModalReprogramar()", class="bg-gray-100 text-gray-800 border border-gray-300 px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] hover:bg-gray-200 transition-colors cursor-pointer") Cancelar
-            button(type="submit", class="btn-pastel-blue flex-none px-[20px] text-[13px]") Reprogramar
+            button(type="button", onclick="cerrarModalCancelar()", class="bg-gray-100 text-gray-800 border border-gray-300 px-[18px] py-[9px] rounded-[8px] font-bold text-[13px] hover:bg-gray-200 transition-colors cursor-pointer") Volver
+            button(type="submit", class="btn-pastel-red flex-none px-[20px] text-[13px]") Cancelar cita
 
     script.
+      const DATOS_MEDICO_AGENDA = (() => {
+        try {
+          const el = document.getElementById('datosMedicoAgenda');
+          return el && el.value ? JSON.parse(el.value) : { horarios: '', horarios_detalle: null, citas: [] };
+        } catch (e) {
+          console.error('Error leyendo agenda del médico:', e);
+          return { horarios: '', horarios_detalle: null, citas: [] };
+        }
+      })();
+
+      let lunesSemanaReprogISO = null;
+      let citaReprogActualObj = null;
+
+      function obtenerHorarioMedicoPanel() {
+        const porDefecto = {
+          0: { activo: true, inicio: '08:00', fin: '20:00' },
+          1: { activo: true, inicio: '08:00', fin: '20:00' },
+          2: { activo: true, inicio: '08:00', fin: '20:00' },
+          3: { activo: true, inicio: '08:00', fin: '20:00' },
+          4: { activo: true, inicio: '08:00', fin: '20:00' },
+          5: { activo: false, inicio: '08:00', fin: '17:00' },
+          6: { activo: false, inicio: '08:00', fin: '17:00' }
+        };
+        if (DATOS_MEDICO_AGENDA.horarios_detalle) {
+          try {
+            const parsed = typeof DATOS_MEDICO_AGENDA.horarios_detalle === 'string'
+              ? JSON.parse(DATOS_MEDICO_AGENDA.horarios_detalle)
+              : DATOS_MEDICO_AGENDA.horarios_detalle;
+            if (parsed && typeof parsed === 'object') return parsed;
+          } catch (e) {}
+        }
+        return porDefecto;
+      }
+
+      function obtenerFranjasDiaPanel(cfgDia) {
+        if (!cfgDia || !cfgDia.activo) return [];
+        if (Array.isArray(cfgDia.franjas) && cfgDia.franjas.length > 0) return cfgDia.franjas;
+        return cfgDia.inicio && cfgDia.fin ? [{ inicio: cfgDia.inicio, fin: cfgDia.fin }] : [];
+      }
+
+      function obtenerLunesISO(fechaISO) {
+        const d = new Date(`${fechaISO}T12:00:00`);
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        d.setDate(diff);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function sumarDiasISO(fechaISO, dias) {
+        const d = new Date(`${fechaISO}T12:00:00`);
+        d.setDate(d.getDate() + dias);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatearFechaCorta(fechaISO) {
+        const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        const [, m, d] = fechaISO.split('-');
+        return `${Number(d)} ${meses[Number(m) - 1]}`;
+      }
+
+      function renderizarResumenHorariosMedico() {
+        const contenedor = document.getElementById('resumenHorariosMedico');
+        if (!contenedor) return;
+        const horario = obtenerHorarioMedicoPanel();
+        const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const chips = [];
+
+        dias.forEach((nombre, idx) => {
+          const franjas = obtenerFranjasDiaPanel(horario[idx] || horario[String(idx)]);
+          if (franjas.length > 0) {
+            const texto = franjas.map(f => `${f.inicio}-${f.fin}`).join(', ');
+            chips.push(`<span style="padding:3px 9px;border-radius:9999px;background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;font-size:11px;font-weight:600;white-space:nowrap;">${nombre}: ${texto}</span>`);
+          }
+        });
+
+        contenedor.innerHTML = chips.length > 0
+          ? chips.join('')
+          : `<span style="font-size:12px;color:#64748b;">${DATOS_MEDICO_AGENDA.horarios || ''}</span>`;
+      }
+
+      function renderizarGrillaSemanalReprogramar() {
+        const grilla = document.getElementById('grillaSemanalReprogramar');
+        const tituloSemana = document.getElementById('tituloSemanaRep');
+        const btnAnterior = document.getElementById('btnSemanaAnteriorRep');
+        if (!grilla || !lunesSemanaReprogISO) return;
+
+        const hoyISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const lunesActualISO = obtenerLunesISO(hoyISO);
+        const puedeRetroceder = lunesSemanaReprogISO > lunesActualISO;
+
+        if (btnAnterior) {
+          btnAnterior.disabled = !puedeRetroceder;
+          btnAnterior.style.opacity = puedeRetroceder ? '1' : '0.45';
+          btnAnterior.style.cursor = puedeRetroceder ? 'pointer' : 'not-allowed';
+        }
+
+        const nombresDias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        const diasSemana = nombresDias.map((nombre, idx) => ({
+          nombre,
+          fechaISO: sumarDiasISO(lunesSemanaReprogISO, idx)
+        }));
+
+        if (tituloSemana) {
+          tituloSemana.innerText = `Semana del ${formatearFechaCorta(diasSemana[0].fechaISO)} al ${formatearFechaCorta(diasSemana[6].fechaISO)}`;
+        }
+
+        const horarioMedico = obtenerHorarioMedicoPanel();
+        const todasHoras = ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+        const todasFranjas = Object.values(horarioMedico).flatMap(obtenerFranjasDiaPanel);
+
+        let minHora = '08:00';
+        let maxHora = '18:00';
+        if (todasFranjas.length > 0) {
+          minHora = todasFranjas.reduce((acc, f) => (f.inicio && f.inicio < acc ? f.inicio : acc), '21:00');
+          maxHora = todasFranjas.reduce((acc, f) => (f.fin && f.fin > acc ? f.fin : acc), '06:00');
+        }
+        const horasGrilla = todasHoras.filter(h => h >= minHora && h < maxHora);
+        const ahoraMs = Date.now();
+        const citaActualId = String(document.getElementById('citaIdReprogramar').value || '');
+
+        let html = '<div></div>';
+        for (const dia of diasSemana) {
+          html += `
+            <div style="padding:8px;text-align:center;font-weight:700;color:#374151;background:#f3f4f6;border-radius:8px;font-size:13px;display:flex;flex-direction:column;">
+              <span>${dia.nombre}</span>
+              <span style="font-size:11px;font-weight:400;color:#6b7280;">${dia.fechaISO}</span>
+            </div>
+          `;
+        }
+
+        for (const hora of horasGrilla) {
+          html += `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;color:#6b7280;font-size:12px;">${hora}</div>`;
+
+          for (let i = 0; i < 7; i++) {
+            const dia = diasSemana[i];
+            const franjasDia = obtenerFranjasDiaPanel(horarioMedico[i] || horarioMedico[String(i)]);
+            const trabajaEnSlot = franjasDia.some(f => hora >= f.inicio && hora < f.fin);
+            const slotMs = new Date(`${dia.fechaISO}T${hora}:00-05:00`).getTime();
+            const esPasado = slotMs <= ahoraMs;
+
+            const citaEnSlot = DATOS_MEDICO_AGENDA.citas.find(c =>
+              c.fecha === dia.fechaISO &&
+              c.hora &&
+              c.hora.startsWith(hora.slice(0, 2)) &&
+              ['pendiente', 'confirmada'].includes(c.estado)
+            );
+
+            const esCitaActual = Boolean(citaEnSlot && String(citaEnSlot.id) === citaActualId);
+
+            if (esCitaActual) {
+              html += `
+                <div style="min-height:54px;padding:8px;border-radius:8px;background:#eff6ff;border:1px solid #93c5fd;color:#1e40af;font-size:11px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-weight:700;user-select:none;">
+                  <span>Cita actual</span>
+                </div>
+              `;
+            } else if (citaEnSlot) {
+              html += `
+                <div style="min-height:54px;padding:8px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:11px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-weight:600;">
+                  <span>Ocupado</span>
+                </div>
+              `;
+            } else if (!trabajaEnSlot || esPasado) {
+              html += `<div style="min-height:54px;padding:8px;border-radius:8px;background:#f3f4f6;border:1px solid #e5e7eb;user-select:none;"></div>`;
+            } else {
+              html += `
+                <div onclick="seleccionarBloqueReprogramar('${dia.fechaISO}', '${hora}')"
+                     onmouseover="this.style.background='#a7f3d0'"
+                     onmouseout="this.style.background='#ecfdf5'"
+                     style="min-height:54px;padding:8px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;transition:background-color .15s;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#047857;">
+                  Elegir horario
+                </div>
+              `;
+            }
+          }
+        }
+
+        grilla.innerHTML = html;
+      }
+
+      function cambiarSemanaReprogramar(deltaDias) {
+        if (!lunesSemanaReprogISO) return;
+        const hoyISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const lunesActualISO = obtenerLunesISO(hoyISO);
+        const nuevoLunes = sumarDiasISO(lunesSemanaReprogISO, deltaDias);
+        if (deltaDias < 0 && nuevoLunes < lunesActualISO) return;
+        lunesSemanaReprogISO = nuevoLunes;
+        renderizarGrillaSemanalReprogramar();
+      }
+
+      function seleccionarBloqueReprogramar(fecha, hora) {
+        document.getElementById('nuevaFecha').value = fecha;
+        document.getElementById('nuevaHora').value = hora;
+        document.getElementById('confRepHorarioAnterior').innerText = citaReprogActualObj
+          ? `${citaReprogActualObj.fecha} a las ${citaReprogActualObj.hora}`
+          : '-';
+        document.getElementById('confRepNuevaFecha').innerText = fecha;
+        document.getElementById('confRepNuevaHora').innerText = hora;
+        document.getElementById('justificacionReprogramar').value = '';
+        document.getElementById('modalConfirmarReprogMedico').classList.remove('hidden');
+      }
+
+      function cerrarModalConfirmarReprogMedico() {
+        document.getElementById('modalConfirmarReprogMedico').classList.add('hidden');
+      }
+
       function abrirMenuMovil() {
         const overlay = document.getElementById('mobileMenuOverlay');
         const boton = document.getElementById('btnMobileMenu');
@@ -912,13 +1222,47 @@ html(lang="es")
         limpiarFirmaMedico();
       }
 
-      function abrirModalReprogramar(citaId) {
+      function abrirModalReprogramar(citaId, fechaActual, horaActual) {
         document.getElementById('citaIdReprogramar').value = citaId;
+        document.getElementById('nuevaFecha').value = '';
+        document.getElementById('nuevaHora').value = '';
+
+        const encontrada = DATOS_MEDICO_AGENDA.citas.find(c => String(c.id) === String(citaId));
+        citaReprogActualObj = encontrada || {
+          id: citaId,
+          fecha: fechaActual || '',
+          hora: (horaActual || '').slice(0, 5),
+          pacienteNombre: 'Paciente',
+          motivo: ''
+        };
+
+        document.getElementById('reprogPacienteNombre').innerText = citaReprogActualObj.pacienteNombre || 'Paciente';
+        document.getElementById('reprogHorarioActual').innerText = `${citaReprogActualObj.fecha} a las ${citaReprogActualObj.hora}`;
+        document.getElementById('reprogMotivoActual').innerText = citaReprogActualObj.motivo || 'Sin motivo registrado';
+
+        const hoyISO = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const fechaBase = citaReprogActualObj.fecha && citaReprogActualObj.fecha >= hoyISO ? citaReprogActualObj.fecha : hoyISO;
+        lunesSemanaReprogISO = obtenerLunesISO(fechaBase);
+
+        renderizarResumenHorariosMedico();
+        renderizarGrillaSemanalReprogramar();
+        document.getElementById('modalConfirmarReprogMedico').classList.add('hidden');
         document.getElementById('modalReprogramar').classList.remove('hidden');
       }
       function cerrarModalReprogramar() {
+        document.getElementById('modalConfirmarReprogMedico').classList.add('hidden');
         document.getElementById('modalReprogramar').classList.add('hidden');
         document.getElementById('formReprogramar').reset();
+      }
+
+      function abrirModalCancelar(citaId) {
+        document.getElementById('citaIdCancelar').value = citaId;
+        document.getElementById('justificacionCancelar').value = '';
+        document.getElementById('modalCancelarCita').classList.remove('hidden');
+      }
+      function cerrarModalCancelar() {
+        document.getElementById('modalCancelarCita').classList.add('hidden');
+        document.getElementById('formCancelarCita').reset();
       }
 
       async function guardarHistoria(event) {
@@ -966,31 +1310,37 @@ html(lang="es")
         }
       }
 
-      async function cancelarCita(citaId) {
-        const confirmar = await confirmarEnAplicacion({
-          titulo: 'Cancelar cita',
-          mensaje: '¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer.',
-          textoConfirmar: 'Sí, cancelar cita',
-          peligro: true
-        });
-        if (!confirmar) return;
+      async function confirmarCancelacionMedico(event) {
+        event.preventDefault();
+        const citaId = document.getElementById('citaIdCancelar').value;
+        const justificacion = document.getElementById('justificacionCancelar').value.trim();
         const csrf = document.getElementById('csrfToken').value;
 
+        if (justificacion.length < 10) {
+          mostrarNotificacion({
+            tipo: 'warning',
+            titulo: 'Justificación requerida',
+            mensaje: 'Ingresa una justificación de al menos 10 caracteres para cancelar la cita.'
+          });
+          return;
+        }
+
         try {
-            const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
-                body: JSON.stringify({ _csrf: csrf })
-            });
-            if(respuesta.ok) {
-                mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
-                window.setTimeout(() => window.location.reload(), 900);
-            } else {
-                mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: 'Ocurrió un problema al cancelar la cita.' });
-            }
+          const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+            body: JSON.stringify({ justificacion, _csrf: csrf })
+          });
+          const resultado = await respuesta.json().catch(() => ({}));
+          if (respuesta.ok) {
+            mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
+            window.setTimeout(() => window.location.reload(), 900);
+          } else {
+            mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: resultado.error || 'Ocurrió un problema al cancelar la cita.' });
+          }
         } catch (error) {
-            console.error('Error al cancelar la cita:', error);
-            mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+          console.error('Error al cancelar la cita:', error);
+          mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
         }
       }
 
@@ -999,24 +1349,98 @@ html(lang="es")
         const citaId = document.getElementById('citaIdReprogramar').value;
         const nuevaFecha = document.getElementById('nuevaFecha').value;
         const nuevaHora = document.getElementById('nuevaHora').value;
+        const justificacion = document.getElementById('justificacionReprogramar').value.trim();
         const csrf = document.getElementById('csrfToken').value;
+        const btnSubmit = document.getElementById('btnSubmitReprogramarMedico');
+
+        if (!nuevaFecha || !nuevaHora) {
+          mostrarNotificacion({
+            tipo: 'warning',
+            titulo: 'Horario requerido',
+            mensaje: 'Selecciona un bloque disponible en la grilla semanal.'
+          });
+          return;
+        }
+
+        if (justificacion.length < 10) {
+          mostrarNotificacion({
+            tipo: 'warning',
+            titulo: 'Justificación requerida',
+            mensaje: 'Ingresa una justificación de al menos 10 caracteres para reprogramar la cita.'
+          });
+          return;
+        }
+
+        if (btnSubmit) {
+          btnSubmit.disabled = true;
+          btnSubmit.innerText = 'Reprogramando...';
+        }
 
         try {
-            const respuesta = await fetch(`/citas/${citaId}/reprogramar`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
-                body: JSON.stringify({ nuevaFecha, nuevaHora, _csrf: csrf })
-            });
-            const resultado = await respuesta.json();
-            if(respuesta.ok) {
-                mostrarNotificacion({ tipo: 'success', titulo: 'Cita reprogramada', mensaje: 'La fecha y la hora de la cita se actualizaron correctamente.' });
-                window.setTimeout(() => window.location.reload(), 900); 
-            } else {
-                mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo reprogramar', mensaje: resultado.error || 'Ocurrió un problema al reprogramar la cita.' });
-            }
+          const respuesta = await fetch(`/citas/${citaId}/reprogramar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+            body: JSON.stringify({ nuevaFecha, nuevaHora, justificacion, _csrf: csrf })
+          });
+          const resultado = await respuesta.json().catch(() => ({}));
+          if (respuesta.ok) {
+            mostrarNotificacion({ tipo: 'success', titulo: 'Cita reprogramada', mensaje: 'La fecha y la hora de la cita se actualizaron correctamente.' });
+            window.setTimeout(() => window.location.reload(), 900);
+          } else {
+            mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo reprogramar', mensaje: resultado.error || 'Ocurrió un problema al reprogramar la cita.' });
+          }
         } catch (error) {
-            console.error("Error:", error);
-            mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+          console.error("Error:", error);
+          mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+        } finally {
+          if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.innerText = 'Confirmar Reprogramación';
+          }
+        }
+      }
+
+      async function marcarEstadoAtencion(citaId, estado) {
+        const esCumplida = estado === 'cumplida';
+        const confirmar = await confirmarEnAplicacion({
+          titulo: esCumplida ? 'Marcar cita como cumplida' : 'Marcar cita como no atendida',
+          mensaje: esCumplida
+            ? '¿Confirmas que esta consulta fue cumplida?'
+            : '¿Confirmas que el paciente no asistió o la cita no fue atendida?',
+          textoConfirmar: esCumplida ? 'Sí, cumplida' : 'Sí, no atendida',
+          peligro: !esCumplida
+        });
+        if (!confirmar) return;
+
+        const csrf = document.getElementById('csrfToken').value;
+        try {
+          const respuesta = await fetch(`/citas/${citaId}/estado-atencion`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'CSRF-Token': csrf },
+            body: JSON.stringify({ estado, _csrf: csrf })
+          });
+          const resultado = await respuesta.json().catch(() => ({}));
+          if (respuesta.ok) {
+            mostrarNotificacion({
+              tipo: 'success',
+              titulo: 'Estado actualizado',
+              mensaje: resultado.mensaje || 'El estado de la cita se actualizó correctamente.'
+            });
+            window.setTimeout(() => window.location.reload(), 900);
+          } else {
+            mostrarNotificacion({
+              tipo: 'error',
+              titulo: 'No se pudo actualizar',
+              mensaje: resultado.error || 'Ocurrió un problema al actualizar el estado.'
+            });
+          }
+        } catch (error) {
+          console.error('Error al actualizar estado:', error);
+          mostrarNotificacion({
+            tipo: 'error',
+            titulo: 'Error de conexión',
+            mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.'
+          });
         }
       }
     script(src="/js/notificaciones.js")

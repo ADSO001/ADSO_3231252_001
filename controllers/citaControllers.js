@@ -1,7 +1,8 @@
 import { cuentaActiva } from "../helpers/estadoCuenta.js";
+import db from '../config/db.js';
 import { Cita, Usuario } from '../models/index.js';
 import { randomBytes, createHash } from 'node:crypto';
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 import { emailNuevaSolicitudCita, emailEstadoCitaPaciente } from '../helpers/emails.js';
 import {
     enviarNotificacionCitaWhatsApp,
@@ -107,7 +108,8 @@ const validarDisponibilidadMedico = async ({
     fecha,
     hora,
     excluirCitaId = null,
-    minAnticipacionHoras = 12
+    minAnticipacionHoras = 12,
+    transaction = null
 }) => {
     if (!cuentaActiva(medico)) {
         return { valido: false, codigo: 'no_disponible', error: 'Médico no encontrado.' };
@@ -183,7 +185,13 @@ const validarDisponibilidadMedico = async ({
         whereChoque.id = { [Op.ne]: excluirCitaId };
     }
 
-    const citaExistente = await Cita.findOne({ where: whereChoque });
+    const queryOpts = { where: whereChoque };
+    if (transaction) {
+        queryOpts.transaction = transaction;
+        queryOpts.lock = Transaction.LOCK.UPDATE;
+    }
+
+    const citaExistente = await Cita.findOne(queryOpts);
     if (citaExistente) {
         return {
             valido: false,
@@ -193,6 +201,13 @@ const validarDisponibilidadMedico = async ({
     }
 
     return { valido: true };
+};
+
+const esErrorConcurrenciaDB = (error) => {
+    if (!error) return false;
+    if (error.name === 'SequelizeUniqueConstraintError') return true;
+    const pgCode = error.parent?.code || error.original?.code;
+    return pgCode === '23505' || pgCode === '40001';
 };
 
 const crearCita = async (req, res) => {
@@ -208,19 +223,30 @@ const crearCita = async (req, res) => {
     const llavePaciente = `paciente_${paciente_id}_${fecha}_${horaNormalizada}`;
 
     if (solicitudesEnProceso.has(llaveMedico) || solicitudesEnProceso.has(llavePaciente)) {
-        return res.redirect('/patientPanel');
+        return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id)}&fecha=${encodeURIComponent(fecha)}&error=ocupado`);
     }
 
     solicitudesEnProceso.add(llaveMedico);
     solicitudesEnProceso.add(llavePaciente);
 
+    let t = null;
     try {
+        t = await db.transaction({
+            isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE
+        });
+
+        // Bloquea la fila del médico mientras dura la transacción para serializar reservas concurrentes sobre su agenda
         const [medico, paciente] = await Promise.all([
-            Usuario.findOne({ where: { id: medico_id, rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' } }),
-            Usuario.findByPk(paciente_id)
+            Usuario.findOne({
+                where: { id: medico_id, rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
+                transaction: t,
+                lock: Transaction.LOCK.UPDATE
+            }),
+            Usuario.findByPk(paciente_id, { transaction: t })
         ]);
 
         if (!cuentaActiva(medico) || !cuentaActiva(paciente)) {
+            await t.rollback();
             return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id || '')}&error=datos_incompletos`);
         }
 
@@ -228,10 +254,12 @@ const crearCita = async (req, res) => {
             medico,
             fecha,
             hora,
-            minAnticipacionHoras: 12
+            minAnticipacionHoras: 12,
+            transaction: t
         });
 
         if (!disponibilidad.valido) {
+            await t.rollback();
             return res.redirect(`/paciente/agendar?medicoId=${medico.id}&fecha=${encodeURIComponent(fecha)}&error=${encodeURIComponent(disponibilidad.codigo)}`);
         }
 
@@ -248,7 +276,10 @@ const crearCita = async (req, res) => {
             estado: 'pendiente',
             token_decision_hash: tokenHash,
             token_decision_expira: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-        });
+        }, { transaction: t });
+
+        await t.commit();
+        t = null;
 
         try {
             await emailNuevaSolicitudCita({ medico, paciente, cita, token });
@@ -267,6 +298,12 @@ const crearCita = async (req, res) => {
 
         return res.redirect('/patientPanel');
     } catch (error) {
+        if (t) {
+            try { await t.rollback(); } catch {}
+        }
+        if (esErrorConcurrenciaDB(error)) {
+            return res.redirect(`/paciente/agendar?medicoId=${encodeURIComponent(medico_id)}&fecha=${encodeURIComponent(fecha)}&error=ocupado`);
+        }
         console.error('Error detallado al crear la cita:', error);
         const medicoId = req.body?.medico_id ? encodeURIComponent(req.body.medico_id) : '';
         return res.redirect(`/paciente/agendar?medicoId=${medicoId}&error=error_servidor`);
@@ -423,8 +460,15 @@ const decidirCitaDesdePanel = async (req, res) => {
 
 const cancelarCita = async (req, res) => {
     const { id } = req.params;
+    const justificacion = String(req.body?.justificacion || '').trim();
     const usuarioId = req.usuario.id;
     const rol = req.usuario.rol;
+
+    if (rol === 'medico' && justificacion.length < 10) {
+        return res.status(400).json({
+            error: 'Debes ingresar una justificación o motivo de al menos 10 caracteres para cancelar la cita.'
+        });
+    }
 
     try {
         const cita = await Cita.findByPk(id, {
@@ -433,7 +477,7 @@ const cancelarCita = async (req, res) => {
                 { model: Usuario, as: 'medico' }
             ]
         });
-        
+
         if (!cita) {
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
@@ -441,7 +485,14 @@ const cancelarCita = async (req, res) => {
         if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
         if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
 
+        if (['cancelada', 'completada', 'cumplida', 'no_atendida'].includes(cita.estado)) {
+            return res.status(400).json({ error: 'Esta cita ya no puede ser cancelada.' });
+        }
+
         cita.estado = 'cancelada';
+        if (rol === 'medico') {
+            cita.motivo_cambio = justificacion;
+        }
         await cita.save();
 
         try {
@@ -460,51 +511,141 @@ const cancelarCita = async (req, res) => {
 const reprogramarCita = async (req, res) => {
     const { id } = req.params;
     const { nuevaFecha, nuevaHora } = req.body;
+    const justificacion = String(req.body?.justificacion || '').trim();
     const usuarioId = req.usuario.id;
     const rol = req.usuario.rol;
 
-    try {
-        const cita = await Cita.findByPk(id, {
-            include: [
-                { model: Usuario, as: 'paciente' },
-                { model: Usuario, as: 'medico' }
-            ]
+    if (rol === 'medico' && justificacion.length < 10) {
+        return res.status(400).json({
+            error: 'Debes ingresar una justificación o motivo de al menos 10 caracteres para reprogramar la cita.'
         });
-        
+    }
+
+    let t = null;
+    try {
+        t = await db.transaction({
+            isolationLevel: Transaction.ISOLATION_LEVELS.SERIALIZABLE
+        });
+
+        // Sin include en el LOCK.UPDATE para evitar el error de PostgreSQL con LEFT OUTER JOIN
+        const cita = await Cita.findByPk(id, {
+            transaction: t,
+            lock: Transaction.LOCK.UPDATE
+        });
+
         if (!cita) {
+            await t.rollback();
             return res.status(404).json({ error: 'Cita no encontrada' });
         }
 
-        if (rol === 'paciente' && cita.paciente_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
-        if (rol === 'medico' && cita.medico_id !== usuarioId) return res.status(403).json({ error: 'No autorizado' });
+        if (rol === 'paciente' && cita.paciente_id !== usuarioId) {
+            await t.rollback();
+            return res.status(403).json({ error: 'No autorizado' });
+        }
+        if (rol === 'medico' && cita.medico_id !== usuarioId) {
+            await t.rollback();
+            return res.status(403).json({ error: 'No autorizado' });
+        }
+
+        if (['cancelada', 'completada', 'cumplida', 'no_atendida'].includes(cita.estado)) {
+            await t.rollback();
+            return res.status(400).json({ error: 'Esta cita ya no puede ser reprogramada.' });
+        }
+
+        const [paciente, medico] = await Promise.all([
+            Usuario.findByPk(cita.paciente_id, { transaction: t }),
+            Usuario.findByPk(cita.medico_id, { transaction: t, lock: Transaction.LOCK.UPDATE })
+        ]);
 
         const disponibilidad = await validarDisponibilidadMedico({
-            medico: cita.medico,
+            medico,
             fecha: nuevaFecha,
             hora: nuevaHora,
             excluirCitaId: cita.id,
-            minAnticipacionHoras: rol === 'medico' ? 0 : 12
+            minAnticipacionHoras: rol === 'medico' ? 0 : 12,
+            transaction: t
         });
 
         if (!disponibilidad.valido) {
+            await t.rollback();
             return res.status(400).json({ error: disponibilidad.error });
         }
 
         cita.fecha = nuevaFecha;
         cita.hora = nuevaHora;
         cita.recordatorio_enviado = false;
-        await cita.save();
+        if (rol === 'medico') {
+            cita.motivo_cambio = justificacion;
+        }
+        await cita.save({ transaction: t });
+
+        await t.commit();
+        t = null;
 
         try {
-            await enviarNotificacionCitaWhatsApp({ paciente: cita.paciente, medico: cita.medico, cita, tipo: 'reprogramada' });
+            await enviarNotificacionCitaWhatsApp({ paciente, medico, cita, tipo: 'reprogramada' });
         } catch (waError) {
             console.error('No se pudo enviar WhatsApp de reprogramación:', waError.message);
         }
 
         return res.json({ mensaje: 'Cita reprogramada con éxito' });
     } catch (error) {
+        if (t) {
+            try { await t.rollback(); } catch {}
+        }
+        if (esErrorConcurrenciaDB(error)) {
+            return res.status(409).json({ error: 'Otro usuario acaba de reservar ese horario. Elige otro bloque.' });
+        }
         console.error("Error al reprogramar:", error);
         return res.status(500).json({ error: 'Error al reprogramar la cita' });
+    }
+};
+
+const marcarEstadoAtencion = async (req, res) => {
+    const { id } = req.params;
+    const { estado } = req.body;
+    const medicoId = req.usuario?.id;
+
+    if (req.usuario?.rol !== 'medico') {
+        return res.status(403).json({ error: 'Solo el médico puede actualizar el estado de atención.' });
+    }
+
+    if (!['cumplida', 'no_atendida'].includes(estado)) {
+        return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
+    }
+
+    try {
+        const cita = await Cita.findOne({
+            where: { id, medico_id: medicoId }
+        });
+
+        if (!cita) {
+            return res.status(404).json({ error: 'Cita no encontrada.' });
+        }
+
+        if (cita.estado !== 'confirmada') {
+            return res.status(400).json({ error: 'Solo se pueden marcar citas que estén en estado confirmada.' });
+        }
+
+        const horaHHMM = String(cita.hora || '').slice(0, 5);
+        const citaMs = new Date(`${cita.fecha}T${horaHHMM}:00-05:00`).getTime();
+        if (!Number.isNaN(citaMs) && citaMs > Date.now()) {
+            return res.status(400).json({
+                error: 'Aún no ha llegado la fecha y hora de la cita para marcarla como cumplida o no atendida.'
+            });
+        }
+
+        cita.estado = estado;
+        await cita.save();
+
+        return res.json({
+            mensaje: estado === 'cumplida'
+                ? 'La cita fue marcada como cumplida.'
+                : 'La cita fue marcada como no atendida.'
+        });
+    } catch (error) {
+        console.error('Error al marcar estado de atención:', error);
+        return res.status(500).json({ error: 'Ocurrió un error al actualizar el estado de la cita.' });
     }
 };
 
@@ -514,5 +655,6 @@ export {
     reprogramarCita,
     obtenerDecisionCorreo,
     decidirCitaDesdeCorreo,
-    decidirCitaDesdePanel
+    decidirCitaDesdePanel,
+    marcarEstadoAtencion
 };

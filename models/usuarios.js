@@ -36,6 +36,10 @@ const Usuario = db.define('usuarios', {
         type: DataTypes.STRING,
         allowNull: false
     },
+    direccion_consultorio: {
+        type: DataTypes.STRING,
+        allowNull: true
+    },
     fecha_nacimiento: {
         type: DataTypes.DATEONLY,
         allowNull: true

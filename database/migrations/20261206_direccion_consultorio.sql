@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS direccion_consultorio VARCHAR(255);
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS horarios_detalle JSONB;
+COMMIT;

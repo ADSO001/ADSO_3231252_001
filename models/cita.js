@@ -27,11 +27,15 @@ const Cita = db.define('citas', {
     allowNull: false
   },
   estado: {
-    type: DataTypes.ENUM('pendiente', 'confirmada', 'cancelada', 'completada'),
+    type: DataTypes.ENUM('pendiente', 'confirmada', 'cancelada', 'completada', 'cumplida', 'no_atendida'),
     defaultValue: 'pendiente',
     allowNull: false
   },
   notas: {
+    type: DataTypes.TEXT,
+    allowNull: true
+  },
+  motivo_cambio: {
     type: DataTypes.TEXT,
     allowNull: true
   },

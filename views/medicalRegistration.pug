@@ -248,6 +248,17 @@ html(lang="es")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Valor por consulta ($)
               input(type="number" step="0.01" name="precio_consulta" min="0" max="99999999" placeholder="Ej: 50.00" value= usuario ? usuario.precio_consulta : '' class="w-full p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
 
+            //- DIRECCIÓN DEL CONSULTORIO + GOOGLE MAPS PREVIEW
+            div(class="col-span-1 md:col-span-2")
+              div(class="flex items-center justify-between mb-[8px]")
+                p(class="text-[13px] font-semibold m-0 text-[#333]") Dirección del consultorio (visible para pacientes)
+                a#linkPreviewConsultorio(href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="text-[12px] font-bold text-blue-600 hover:underline no-underline") Ver en Google Maps ↗
+              div(class="flex gap-[8px]")
+                input#direccionConsultorioInput(type="text" name="direccion_consultorio" maxlength="255" value= usuario ? usuario.direccion_consultorio : '' placeholder="Ej: Cra. 7 # 18-21, Consultorio 402, Pereira" class="flex-1 p-[12px] border border-[#d1d5db] rounded-[6px] text-[14px] outline-none focus:border-black bg-white")
+                button(type="button" onclick="actualizarMapaConsultorioRegistro()" class="px-[14px] rounded-[6px] border border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800 text-[12.5px] font-bold cursor-pointer shrink-0") Ubicar
+              div#contenedorMapaConsultorio(class="hidden mt-[10px] w-full h-[180px] rounded-[8px] overflow-hidden border border-gray-200 bg-gray-50")
+                iframe#iframeMapaConsultorio(title="Ubicación del consultorio" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="about:blank")
+
             //- SELECTOR INTERACTIVO DE HORARIOS POR DÍA (SOPORTA MÚLTIPLES FRANJAS)
             div(class="col-span-1 md:col-span-2")
               p(class="text-[13px] font-semibold mb-[8px] text-[#333]") Horarios de atención
@@ -304,23 +315,23 @@ html(lang="es")
         div.hm-body
           div#errorModalHorarios.hm-error.hidden
 
-          - const diasConfig = [{ idx: 0, nombre: 'Lunes' }, { idx: 1, nombre: 'Martes' }, { idx: 2, nombre: 'Miércoles' }, { idx: 3, nombre: 'Jueves' }, { idx: 4, nombre: 'Viernes' }, { idx: 5, nombre: 'Sábado' }, { idx: 6, nombre: 'Domingo' }]
+          - var diasConfig = [{ idx: 0, nombre: 'Lunes' }, { idx: 1, nombre: 'Martes' }, { idx: 2, nombre: 'Miércoles' }, { idx: 3, nombre: 'Jueves' }, { idx: 4, nombre: 'Viernes' }, { idx: 5, nombre: 'Sábado' }, { idx: 6, nombre: 'Domingo' }];
 
           each dia in diasConfig
-            div.hm-day-row(id=`filaDia_${dia.idx}`)
-              label.hm-day-toggle(for=`checkDia_${dia.idx}`)
+            div.hm-day-row(id='filaDia_' + dia.idx)
+              label.hm-day-toggle(for='checkDia_' + dia.idx)
                 span.hm-switch
-                  input(id=`checkDia_${dia.idx}` type="checkbox" checked=(dia.idx < 5) onchange=`toggleFilaDia(${dia.idx})`)
+                  input(id='checkDia_' + dia.idx type="checkbox" checked=(dia.idx < 5) onchange='toggleFilaDia(' + dia.idx + ')')
                   span.hm-slider
                 span.hm-day-name= dia.nombre
 
-              div.hm-time-controls(id=`controlesDia_${dia.idx}`)
-                div.hm-slots-list(id=`franjasDia_${dia.idx}`)
-                button.hm-add-slot-btn(type="button" onclick=`agregarFranjaDia(${dia.idx})`)
+              div.hm-time-controls(id='controlesDia_' + dia.idx)
+                div.hm-slots-list(id='franjasDia_' + dia.idx)
+                button.hm-add-slot-btn(type="button" onclick='agregarFranjaDia(' + dia.idx + ')')
                   i(class="fa-solid fa-plus")
                   span Agregar franja
 
-              span.hm-off-badge.hidden(id=`estadoInactivo_${dia.idx}`) Día libre
+              span.hm-off-badge.hidden(id='estadoInactivo_' + dia.idx) Día libre
 
         div.hm-footer
           div.hm-preview-box
@@ -334,7 +345,7 @@ html(lang="es")
               span Guardar horarios
 
     script.
-      const DIAS_SEMANA = [
+      var DIAS_SEMANA = [
         { idx: 0, nombre: 'Lunes', corto: 'Lun' },
         { idx: 1, nombre: 'Martes', corto: 'Mar' },
         { idx: 2, nombre: 'Miércoles', corto: 'Mié' },
@@ -344,23 +355,24 @@ html(lang="es")
         { idx: 6, nombre: 'Domingo', corto: 'Dom' }
       ];
 
-      const HORAS_OPCIONES = [
+      var HORAS_OPCIONES = [
         '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00',
         '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00',
         '20:00', '21:00', '22:00'
       ];
 
       function crearSelectHora(tipo, valorSeleccionado, nombreDia) {
-        const select = document.createElement('select');
-        select.className = `hm-time-select ${tipo === 'inicio' ? 'hm-slot-inicio' : 'hm-slot-fin'}`;
-        select.setAttribute('aria-label', `Hora ${tipo} ${nombreDia}`);
+        var select = document.createElement('select');
+        select.className = 'hm-time-select ' + (tipo === 'inicio' ? 'hm-slot-inicio' : 'hm-slot-fin');
+        select.setAttribute('aria-label', 'Hora ' + tipo + ' ' + nombreDia);
         select.addEventListener('change', actualizarVistaPreviaModal);
 
-        for (const h of HORAS_OPCIONES) {
+        for (var i = 0; i < HORAS_OPCIONES.length; i++) {
+          var h = HORAS_OPCIONES[i];
           if (tipo === 'inicio' && h === '22:00') continue;
           if (tipo === 'fin' && h === '06:00') continue;
 
-          const opt = document.createElement('option');
+          var opt = document.createElement('option');
           opt.value = h;
           opt.textContent = h;
           if (h === valorSeleccionado) opt.selected = true;
@@ -370,36 +382,36 @@ html(lang="es")
       }
 
       function renderizarFranjasDia(idx, franjas) {
-        const contenedor = document.getElementById(`franjasDia_${idx}`);
-        const nombreDia = DIAS_SEMANA[idx].nombre;
+        var contenedor = document.getElementById('franjasDia_' + idx);
+        var nombreDia = DIAS_SEMANA[idx].nombre;
         contenedor.innerHTML = '';
 
-        const lista = Array.isArray(franjas) && franjas.length > 0
+        var lista = Array.isArray(franjas) && franjas.length > 0
           ? franjas
           : [{ inicio: '08:00', fin: '17:00' }];
 
-        lista.forEach((franja, pos) => {
-          const fila = document.createElement('div');
+        lista.forEach(function (franja, pos) {
+          var fila = document.createElement('div');
           fila.className = 'hm-slot-item';
 
-          const selInicio = crearSelectHora('inicio', franja.inicio || '08:00', nombreDia);
-          const sep = document.createElement('span');
+          var selInicio = crearSelectHora('inicio', franja.inicio || '08:00', nombreDia);
+          var sep = document.createElement('span');
           sep.className = 'hm-time-sep';
           sep.textContent = 'a';
-          const selFin = crearSelectHora('fin', franja.fin || '17:00', nombreDia);
+          var selFin = crearSelectHora('fin', franja.fin || '17:00', nombreDia);
 
           fila.appendChild(selInicio);
           fila.appendChild(sep);
           fila.appendChild(selFin);
 
           if (lista.length > 1) {
-            const btnQuitar = document.createElement('button');
+            var btnQuitar = document.createElement('button');
             btnQuitar.type = 'button';
             btnQuitar.className = 'hm-remove-slot-btn';
             btnQuitar.title = 'Eliminar franja';
             btnQuitar.setAttribute('aria-label', 'Eliminar franja');
             btnQuitar.innerHTML = '&times;';
-            btnQuitar.addEventListener('click', () => eliminarFranjaDia(idx, pos));
+            btnQuitar.addEventListener('click', function () { eliminarFranjaDia(idx, pos); });
             fila.appendChild(btnQuitar);
           }
 
@@ -408,26 +420,25 @@ html(lang="es")
       }
 
       function obtenerFranjasActualesDia(idx) {
-        const items = document.querySelectorAll(`#franjasDia_${idx} .hm-slot-item`);
-        const franjas = [];
-        items.forEach((item) => {
-          const inicio = item.querySelector('.hm-slot-inicio').value;
-          const fin = item.querySelector('.hm-slot-fin').value;
-          franjas.push({ inicio, fin });
+        var items = document.querySelectorAll('#franjasDia_' + idx + ' .hm-slot-item');
+        var franjas = [];
+        items.forEach(function (item) {
+          var inicio = item.querySelector('.hm-slot-inicio').value;
+          var fin = item.querySelector('.hm-slot-fin').value;
+          franjas.push({ inicio: inicio, fin: fin });
         });
         return franjas;
       }
 
       function sugerirSiguienteFranja(franjas) {
         if (!franjas.length) return { inicio: '08:00', fin: '17:00' };
-        const ultima = franjas[franjas.length - 1];
-        const idxFin = HORAS_OPCIONES.indexOf(ultima.fin);
+        var ultima = franjas[franjas.length - 1];
+        var idxFin = HORAS_OPCIONES.indexOf(ultima.fin);
 
-        // Sugiere 1 hora libre de descanso después de la última franja
-        const idxNuevoInicio = idxFin >= 0 && idxFin + 1 < HORAS_OPCIONES.length - 1
+        var idxNuevoInicio = idxFin >= 0 && idxFin + 1 < HORAS_OPCIONES.length - 1
           ? idxFin + 1
           : Math.max(0, HORAS_OPCIONES.length - 3);
-        const idxNuevoFin = Math.min(HORAS_OPCIONES.length - 1, idxNuevoInicio + 3);
+        var idxNuevoFin = Math.min(HORAS_OPCIONES.length - 1, idxNuevoInicio + 3);
 
         return {
           inicio: HORAS_OPCIONES[idxNuevoInicio],
@@ -436,10 +447,10 @@ html(lang="es")
       }
 
       function agregarFranjaDia(idx) {
-        const actuales = obtenerFranjasActualesDia(idx);
+        var actuales = obtenerFranjasActualesDia(idx);
         if (actuales.length >= 4) {
-          const errorBox = document.getElementById('errorModalHorarios');
-          errorBox.textContent = `Puedes configurar máximo 4 franjas por día en ${DIAS_SEMANA[idx].nombre}.`;
+          var errorBox = document.getElementById('errorModalHorarios');
+          errorBox.textContent = 'Puedes configurar máximo 4 franjas por día en ' + DIAS_SEMANA[idx].nombre + '.';
           errorBox.classList.remove('hidden');
           return;
         }
@@ -450,7 +461,7 @@ html(lang="es")
       }
 
       function eliminarFranjaDia(idx, pos) {
-        const actuales = obtenerFranjasActualesDia(idx);
+        var actuales = obtenerFranjasActualesDia(idx);
         if (actuales.length <= 1) return;
         actuales.splice(pos, 1);
         renderizarFranjasDia(idx, actuales);
@@ -469,15 +480,15 @@ html(lang="es")
         document.body.style.overflow = '';
       }
 
-      document.addEventListener('keydown', (e) => {
+      document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') cerrarModalHorarios();
       });
 
       function toggleFilaDia(idx) {
-        const activo = document.getElementById(`checkDia_${idx}`).checked;
-        const fila = document.getElementById(`filaDia_${idx}`);
-        const controles = document.getElementById(`controlesDia_${idx}`);
-        const inactivo = document.getElementById(`estadoInactivo_${idx}`);
+        var activo = document.getElementById('checkDia_' + idx).checked;
+        var fila = document.getElementById('filaDia_' + idx);
+        var controles = document.getElementById('controlesDia_' + idx);
+        var inactivo = document.getElementById('estadoInactivo_' + idx);
 
         if (activo) {
           fila.classList.remove('is-inactive');
@@ -492,36 +503,38 @@ html(lang="es")
       }
 
       function leerConfiguracionModal() {
-        const config = {};
-        for (const dia of DIAS_SEMANA) {
-          const activo = document.getElementById(`checkDia_${dia.idx}`).checked;
-          const franjas = obtenerFranjasActualesDia(dia.idx);
-          const primera = franjas[0] || { inicio: '08:00', fin: '17:00' };
+        var config = {};
+        for (var i = 0; i < DIAS_SEMANA.length; i++) {
+          var dia = DIAS_SEMANA[i];
+          var activo = document.getElementById('checkDia_' + dia.idx).checked;
+          var franjas = obtenerFranjasActualesDia(dia.idx);
+          var primera = franjas[0] || { inicio: '08:00', fin: '17:00' };
           config[dia.idx] = {
-            activo,
+            activo: activo,
             inicio: primera.inicio,
             fin: primera.fin,
-            franjas
+            franjas: franjas
           };
         }
         return config;
       }
 
       function formatearFranjasDia(item) {
-        const lista = Array.isArray(item.franjas) && item.franjas.length > 0
+        var lista = Array.isArray(item.franjas) && item.franjas.length > 0
           ? item.franjas
           : [{ inicio: item.inicio, fin: item.fin }];
-        return lista.map(f => `${f.inicio}-${f.fin}`).join(', ');
+        return lista.map(function (f) { return f.inicio + '-' + f.fin; }).join(', ');
       }
 
       function generarTextoResumen(config) {
-        const activos = DIAS_SEMANA.filter(d => config[d.idx] && config[d.idx].activo);
+        var activos = DIAS_SEMANA.filter(function (d) { return config[d.idx] && config[d.idx].activo; });
         if (activos.length === 0) return 'Sin horarios definidos';
 
-        const grupos = [];
-        for (const dia of activos) {
-          const rango = formatearFranjasDia(config[dia.idx]);
-          const ultimo = grupos[grupos.length - 1];
+        var grupos = [];
+        for (var i = 0; i < activos.length; i++) {
+          var dia = activos[i];
+          var rango = formatearFranjasDia(config[dia.idx]);
+          var ultimo = grupos[grupos.length - 1];
 
           if (ultimo && ultimo.rango === rango && ultimo.finIdx === dia.idx - 1) {
             ultimo.finIdx = dia.idx;
@@ -533,29 +546,30 @@ html(lang="es")
               finIdx: dia.idx,
               inicioCorto: dia.corto,
               finCorto: dia.corto,
-              rango,
+              rango: rango,
               cantidad: 1
             });
           }
         }
 
-        const partes = grupos.map(g => {
-          const etiquetaDias = g.cantidad > 1 ? `${g.inicioCorto}-${g.finCorto}` : g.inicioCorto;
-          return `${etiquetaDias}: ${g.rango}`;
+        var partes = grupos.map(function (g) {
+          var etiquetaDias = g.cantidad > 1 ? (g.inicioCorto + '-' + g.finCorto) : g.inicioCorto;
+          return etiquetaDias + ': ' + g.rango;
         });
 
-        const texto = partes.join(' | ');
+        var texto = partes.join(' | ');
         return texto.length > 100 ? texto.slice(0, 97) + '...' : texto;
       }
 
       function actualizarVistaPreviaModal() {
-        const config = leerConfiguracionModal();
+        var config = leerConfiguracionModal();
         document.getElementById('vistaPreviaHorario').textContent = generarTextoResumen(config);
       }
 
       function aplicarPlantilla(tipo) {
-        for (const dia of DIAS_SEMANA) {
-          const check = document.getElementById(`checkDia_${dia.idx}`);
+        for (var i = 0; i < DIAS_SEMANA.length; i++) {
+          var dia = DIAS_SEMANA[i];
+          var check = document.getElementById('checkDia_' + dia.idx);
 
           if (tipo === 'lun-vie') {
             check.checked = dia.idx <= 4;
@@ -575,36 +589,38 @@ html(lang="es")
       }
 
       function copiarPrimerActivoATodos() {
-        const primerActivo = DIAS_SEMANA.find(d => document.getElementById(`checkDia_${d.idx}`).checked);
+        var primerActivo = DIAS_SEMANA.find(function (d) { return document.getElementById('checkDia_' + d.idx).checked; });
         if (!primerActivo) return;
-        const franjasBase = obtenerFranjasActualesDia(primerActivo.idx);
+        var franjasBase = obtenerFranjasActualesDia(primerActivo.idx);
 
-        for (const dia of DIAS_SEMANA) {
-          if (document.getElementById(`checkDia_${dia.idx}`).checked) {
-            renderizarFranjasDia(dia.idx, franjasBase.map(f => ({ ...f })));
+        for (var i = 0; i < DIAS_SEMANA.length; i++) {
+          var dia = DIAS_SEMANA[i];
+          if (document.getElementById('checkDia_' + dia.idx).checked) {
+            renderizarFranjasDia(dia.idx, franjasBase.map(function (f) { return { inicio: f.inicio, fin: f.fin }; }));
           }
         }
         actualizarVistaPreviaModal();
       }
 
       function renderizarBadgesHorarios(config) {
-        const contenedor = document.getElementById('badgesHorarios');
+        var contenedor = document.getElementById('badgesHorarios');
         contenedor.innerHTML = '';
-        for (const dia of DIAS_SEMANA) {
-          const item = config[dia.idx];
+        for (var i = 0; i < DIAS_SEMANA.length; i++) {
+          var dia = DIAS_SEMANA[i];
+          var item = config[dia.idx];
           if (item && item.activo) {
-            const badge = document.createElement('span');
+            var badge = document.createElement('span');
             badge.className = 'hm-badge';
-            badge.textContent = `${dia.corto}: ${formatearFranjasDia(item)}`;
+            badge.textContent = dia.corto + ': ' + formatearFranjasDia(item);
             contenedor.appendChild(badge);
           }
         }
       }
 
       function guardarHorariosModal() {
-        const config = leerConfiguracionModal();
-        const errorBox = document.getElementById('errorModalHorarios');
-        const activos = DIAS_SEMANA.filter(d => config[d.idx].activo);
+        var config = leerConfiguracionModal();
+        var errorBox = document.getElementById('errorModalHorarios');
+        var activos = DIAS_SEMANA.filter(function (d) { return config[d.idx].activo; });
 
         if (activos.length === 0) {
           errorBox.textContent = 'Debes seleccionar al menos un día laboral.';
@@ -612,22 +628,23 @@ html(lang="es")
           return;
         }
 
-        for (const dia of activos) {
-          const franjas = config[dia.idx].franjas;
-          for (let i = 0; i < franjas.length; i++) {
-            const { inicio, fin } = franjas[i];
+        for (var k = 0; k < activos.length; k++) {
+          var dia = activos[k];
+          var franjas = config[dia.idx].franjas;
+          for (var i = 0; i < franjas.length; i++) {
+            var inicio = franjas[i].inicio;
+            var fin = franjas[i].fin;
             if (fin <= inicio) {
-              errorBox.textContent = `En ${dia.nombre}, la hora de fin (${fin}) debe ser mayor que la hora de inicio (${inicio}).`;
+              errorBox.textContent = 'En ' + dia.nombre + ', la hora de fin (' + fin + ') debe ser mayor que la hora de inicio (' + inicio + ').';
               errorBox.classList.remove('hidden');
               return;
             }
           }
 
-          // Validar que las franjas del día no se crucen ni se solapen
-          const ordenadas = [...franjas].sort((a, b) => a.inicio.localeCompare(b.inicio));
-          for (let i = 1; i < ordenadas.length; i++) {
-            if (ordenadas[i].inicio < ordenadas[i - 1].fin) {
-              errorBox.textContent = `En ${dia.nombre}, las franjas (${ordenadas[i - 1].inicio} - ${ordenadas[i - 1].fin}) y (${ordenadas[i].inicio} - ${ordenadas[i].fin}) se cruzan.`;
+          var ordenadas = franjas.slice().sort(function (a, b) { return a.inicio.localeCompare(b.inicio); });
+          for (var j = 1; j < ordenadas.length; j++) {
+            if (ordenadas[j].inicio < ordenadas[j - 1].fin) {
+              errorBox.textContent = 'En ' + dia.nombre + ', las franjas (' + ordenadas[j - 1].inicio + ' - ' + ordenadas[j - 1].fin + ') y (' + ordenadas[j].inicio + ' - ' + ordenadas[j].fin + ') se cruzan.';
               errorBox.classList.remove('hidden');
               return;
             }
@@ -645,21 +662,22 @@ html(lang="es")
       }
 
       (function inicializarHorariosGuardados() {
-        const raw = document.getElementById('horariosDetalle').value;
+        var raw = document.getElementById('horariosDetalle').value;
         if (!raw) {
-          for (const dia of DIAS_SEMANA) {
-            renderizarFranjasDia(dia.idx, [{ inicio: '08:00', fin: '17:00' }]);
-            toggleFilaDia(dia.idx);
+          for (var i = 0; i < DIAS_SEMANA.length; i++) {
+            renderizarFranjasDia(DIAS_SEMANA[i].idx, [{ inicio: '08:00', fin: '17:00' }]);
+            toggleFilaDia(DIAS_SEMANA[i].idx);
           }
           return;
         }
         try {
-          const parsed = JSON.parse(raw);
-          for (const dia of DIAS_SEMANA) {
-            const item = parsed[dia.idx];
+          var parsed = JSON.parse(raw);
+          for (var i = 0; i < DIAS_SEMANA.length; i++) {
+            var dia = DIAS_SEMANA[i];
+            var item = parsed[dia.idx];
             if (item) {
-              document.getElementById(`checkDia_${dia.idx}`).checked = Boolean(item.activo);
-              const franjasIniciales = Array.isArray(item.franjas) && item.franjas.length > 0
+              document.getElementById('checkDia_' + dia.idx).checked = Boolean(item.activo);
+              var franjasIniciales = Array.isArray(item.franjas) && item.franjas.length > 0
                 ? item.franjas
                 : [{ inicio: item.inicio || '08:00', fin: item.fin || '17:00' }];
               renderizarFranjasDia(dia.idx, franjasIniciales);
@@ -670,40 +688,40 @@ html(lang="es")
           }
           renderizarBadgesHorarios(parsed);
         } catch (e) {
-          for (const dia of DIAS_SEMANA) {
-            renderizarFranjasDia(dia.idx, [{ inicio: '08:00', fin: '17:00' }]);
-            toggleFilaDia(dia.idx);
+          for (var i = 0; i < DIAS_SEMANA.length; i++) {
+            renderizarFranjasDia(DIAS_SEMANA[i].idx, [{ inicio: '08:00', fin: '17:00' }]);
+            toggleFilaDia(DIAS_SEMANA[i].idx);
           }
         }
       })();
 
       (function () {
-        const inputEmail = document.getElementById('email');
-        const datalist = document.getElementById('sugerencias-correo');
+        var inputEmail = document.getElementById('email');
+        var datalist = document.getElementById('sugerencias-correo');
         if (!inputEmail || !datalist) return;
 
-        const dominios = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];
+        var dominios = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];
 
-        const actualizarSugerencias = () => {
-          const valor = inputEmail.value.trim();
+        var actualizarSugerencias = function () {
+          var valor = inputEmail.value.trim();
           datalist.innerHTML = '';
 
-          if (!valor || valor.includes(' ')) return;
+          if (!valor || valor.indexOf(' ') !== -1) return;
 
-          const partes = valor.split('@');
+          var partes = valor.split('@');
           if (partes.length > 2 || !partes[0]) return;
 
-          const usuario = partes[0];
-          const dominioEscrito = (partes[1] || '').toLowerCase();
+          var usuario = partes[0];
+          var dominioEscrito = (partes[1] || '').toLowerCase();
 
-          const coincidencias = dominios.filter((d) => d.startsWith(dominioEscrito));
-          if (coincidencias.length === 1 && `${usuario}@${coincidencias[0]}` === valor.toLowerCase()) {
+          var coincidencias = dominios.filter(function (d) { return d.indexOf(dominioEscrito) === 0; });
+          if (coincidencias.length === 1 && (usuario + '@' + coincidencias[0]) === valor.toLowerCase()) {
             return;
           }
 
-          for (const dominio of coincidencias) {
-            const option = document.createElement('option');
-            option.value = `${usuario}@${dominio}`;
+          for (var i = 0; i < coincidencias.length; i++) {
+            var option = document.createElement('option');
+            option.value = usuario + '@' + coincidencias[i];
             datalist.appendChild(option);
           }
         };
@@ -711,3 +729,31 @@ html(lang="es")
         inputEmail.addEventListener('input', actualizarSugerencias);
         actualizarSugerencias();
       })();
+
+      var timerMapaReg = null;
+      function actualizarMapaConsultorioRegistro() {
+        var input = document.getElementById('direccionConsultorioInput');
+        var box = document.getElementById('contenedorMapaConsultorio');
+        var iframe = document.getElementById('iframeMapaConsultorio');
+        var link = document.getElementById('linkPreviewConsultorio');
+        if (!input || !box || !iframe) return;
+
+        var val = input.value.trim();
+        if (!val) {
+          box.classList.add('hidden');
+          return;
+        }
+        var q = encodeURIComponent(val);
+        iframe.src = 'https://maps.google.com/maps?q=' + q + '&t=&z=16&ie=UTF8&iwloc=&output=embed';
+        if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
+        box.classList.remove('hidden');
+      }
+
+      var inputDirReg = document.getElementById('direccionConsultorioInput');
+      if (inputDirReg) {
+        inputDirReg.addEventListener('input', function () {
+          clearTimeout(timerMapaReg);
+          timerMapaReg = setTimeout(actualizarMapaConsultorioRegistro, 650);
+        });
+      }
+      actualizarMapaConsultorioRegistro();

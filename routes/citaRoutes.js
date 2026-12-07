@@ -1,6 +1,6 @@
 console.log("--- LEYENDO ARCHIVO DE RUTAS DE CITAS ---");
 import express from 'express';
-import { crearCita, cancelarCita, reprogramarCita, obtenerDecisionCorreo, decidirCitaDesdeCorreo, decidirCitaDesdePanel } from '../controllers/citaControllers.js';
+import { crearCita, cancelarCita, reprogramarCita, obtenerDecisionCorreo, decidirCitaDesdeCorreo, decidirCitaDesdePanel, marcarEstadoAtencion } from '../controllers/citaControllers.js';
 import rutaMedico from '../middleware/rutaMedico.js';
 import protegerRuta from '../middleware/protegerRuta.js';
 
@@ -17,5 +17,6 @@ router.post('/citas/crear', protegerRuta, crearCita);
 
 router.post('/citas/:id/cancelar', protegerRuta, cancelarCita);
 router.post('/citas/:id/reprogramar', protegerRuta, reprogramarCita);
+router.post('/citas/:id/estado-atencion',  protegerRuta , marcarEstadoAtencion);
 
 export default router;

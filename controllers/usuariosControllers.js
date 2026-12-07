@@ -18,6 +18,29 @@ const COOKIE_OPCIONES = {
 
 const DURACION_COOKIE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días
 
+const obtenerFechaHoyBogotaISO = () => {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+};
+
+const cancelarCitasVencidasPaciente = async (pacienteId) => {
+    const hoyISO = obtenerFechaHoyBogotaISO();
+    await Cita.update(
+        {
+            estado: 'cancelada',
+            motivo_cambio: 'Cancelada automáticamente al pasar la fecha acordada.',
+            token_decision_hash: null,
+            token_decision_expira: null
+        },
+        {
+            where: {
+                paciente_id: pacienteId,
+                fecha: { [Op.lt]: hoyISO },
+                estado: { [Op.in]: ['pendiente', 'confirmada'] }
+            }
+        }
+    );
+};
+
 const redirigirPorRol = (res, rol) => {
     if (esAdministrador(rol)) return res.redirect("/adminPanel");
     if (rol === "medico") return res.redirect("/medicalPanel");
@@ -100,6 +123,9 @@ const verPatientPanel = async (req, res) => {
     const pacienteId = req.usuario.id;
 
     try {
+        // Cancela automáticamente citas cuya fecha ya pasó antes de consultarlas
+        await cancelarCitasVencidasPaciente(pacienteId);
+
         const { especialidad } = req.query;
         const condicionesMedicos = {
             rol: 'medico',
@@ -125,11 +151,14 @@ const verPatientPanel = async (req, res) => {
                 group: ['especialidad']
             }),
             Cita.findAll({
-                where: { paciente_id: pacienteId },
+                where: {
+                    paciente_id: pacienteId,
+                    estado: { [Op.ne]: 'cancelada' }
+                },
                 include: [{
                     model: Usuario,
                     as: 'medico',
-                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle'],
+                    attributes: ['nombre', 'apellido', 'especialidad', 'horarios_detalle', 'direccion_consultorio', 'direccion'],
                     required: false
                 }],
                 order: [['fecha', 'ASC'], ['hora', 'ASC']]
@@ -522,7 +551,7 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
     try {
         const medicos = await Usuario.findAll({
             where: { rol: 'medico', estado_aprobacion: 'aprobado', estado_cuenta: 'activa' },
-            attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta']
+            attributes: ['id', 'nombre', 'apellido', 'especialidad', 'precio_consulta', 'direccion_consultorio']
         });
 
         const { medicoId, fecha, error, reprogramarId } = req.query;
@@ -538,7 +567,7 @@ const verAgendaMedicoParaPaciente = async (req, res) => {
                 include: [{
                     model: Usuario,
                     as: 'medico',
-                    attributes: ['id', 'nombre', 'apellido', 'especialidad']
+                    attributes: ['id', 'nombre', 'apellido', 'especialidad', 'direccion_consultorio']
                 }]
             });
         }
