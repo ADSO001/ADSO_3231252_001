@@ -128,8 +128,14 @@ app.use((req, res, next) => {
         htmlFinal = htmlFinal.replace("</head>", `  ${faviconTag}\n</head>`);
       }
 
+      // El asistente usa solo el rol validado por el servidor. No recibe datos personales.
+      const rolChat = req.usuario?.rol || (vista === 'help' ? opciones?.usuario?.rol : null);
+      const rolSeguro = ['paciente', 'medico', 'admin', 'superadmin'].includes(rolChat) ? rolChat : 'invitado';
+      const vistasPublicasChat = ['mainview', 'login', 'pacientRegistration', 'medicalRegistration', 'forgotPassword', 'help'];
+      const mostrarChat = Boolean(req.usuario) || vistasPublicasChat.includes(vista);
+      const chatTag = mostrarChat ? `<script type="module" src="/js/chatbot.js" data-sig-chatbot data-rol="${rolSeguro}"></script>` : '';
       htmlFinal = htmlFinal.includes("</body>")
-        ? htmlFinal.replace("</body>", `  ${scriptTag}\n</body>`)
+        ? htmlFinal.replace("</body>", `  ${scriptTag}\n  ${chatTag}\n</body>`)
         : `${htmlFinal}\n${scriptTag}`;
 
       if (callback) return callback(null, htmlFinal);
