@@ -340,7 +340,7 @@ html(lang="es")
                                 if !['cancelada', 'completada', 'cumplida', 'no_atendida'].includes(cita.estado)
                                     div.patient-appointment-actions
                                         a(href=`/paciente/agendar?medicoId=${cita.medico_id}&reprogramarId=${cita.id}` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-blue-100 text-blue-700 cursor-pointer hover:bg-blue-200 transition-colors no-underline flex items-center justify-center") Reprogramar
-                                        button(type="button" onclick=`cancelarCita('${cita.id}')` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-red-100 text-red-700 cursor-pointer hover:bg-red-200 transition-colors border-none") Cancelar
+                                        button(type="button" onclick=`cancelarCita('${cita.id}', this)` class="flex-1 p-[10px] rounded-[8px] text-[12px] font-bold bg-red-100 text-red-700 cursor-pointer hover:bg-red-200 transition-colors border-none") Cancelar
                     else
                         div#mensajeVacioCitas(class="text-center py-[40px] border border-dashed border-gray-300 rounded-[12px]")
                             i(class="fa fa-calendar-xmark text-[36px] text-gray-300 mb-[10px]")
@@ -443,7 +443,7 @@ html(lang="es")
             }
 
             // FUNCIONES FETCH: Cancelar
-            async function cancelarCita(citaId) {
+            async function cancelarCita(citaId, boton) {
                 const confirmar = await confirmarEnAplicacion({
                     titulo: 'Cancelar cita',
                     mensaje: '¿Estás seguro de que deseas cancelar tu cita? Esta acción no se puede deshacer.',
@@ -454,6 +454,9 @@ html(lang="es")
                 
                 const csrf = document.getElementById('csrfToken').value;
 
+                const finalizarCarga = window.SIGCMILoading.begin(`cancelar-cita:${citaId}`, {button: boton});
+                if (!finalizarCarga) return;
+                let recargaPendiente = false;
                 try {
                     const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
                         method: 'POST',
@@ -466,6 +469,7 @@ html(lang="es")
                     
                     if(respuesta.ok) {
                         mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
+                        recargaPendiente = true;
                         window.setTimeout(() => window.location.reload(), 900);
                     } else {
                         mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: 'Ocurrió un problema al cancelar la cita.' });
@@ -473,6 +477,8 @@ html(lang="es")
                 } catch (error) {
                     console.error('Error al cancelar la cita:', error);
                     mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+                } finally {
+                    if (!recargaPendiente) finalizarCarga();
                 }
             }
 

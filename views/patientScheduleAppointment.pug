@@ -278,6 +278,9 @@ html(lang="es")
         const btnSubmit = document.getElementById('btnConfirmarCitaModal');
         const csrf = document.getElementById('csrfTokenInput').value;
 
+        const finalizarCarga = window.SIGCMILoading.begin(e.target, {button: btnSubmit});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         btnSubmit.disabled = true;
         btnSubmit.innerText = 'Reprogramando...';
 
@@ -298,6 +301,7 @@ html(lang="es")
           const resultado = await respuesta.json();
 
           if (respuesta.ok) {
+            recargaPendiente = true;
             window.location.href = '/patientPanel?reprogramada=1';
             return;
           }
@@ -309,6 +313,7 @@ html(lang="es")
           errorBox.innerText = 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.';
           errorBox.classList.remove('hidden');
         } finally {
+          if (!recargaPendiente) finalizarCarga();
           btnSubmit.disabled = false;
           btnSubmit.innerText = 'Confirmar Reprogramación';
         }

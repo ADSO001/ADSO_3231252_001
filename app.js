@@ -14,7 +14,10 @@ import historiaClinicaRouter from "./routes/historiaClinicaRoutes.js";
 import superadminRouter from "./routes/superadminRoutes.js";
 import perfilRouter from "./routes/perfilRoutes.js";
 
+import { crearBuscador, validarBusqueda } from "./helpers/busquedaDirecciones.js";
+
 const app = express();
+const buscarDirecciones = crearBuscador();
 app.disable("x-powered-by");
 
 const __filename = fileURLToPath(import.meta.url);
@@ -135,6 +138,18 @@ app.use((req, res, next) => {
   };
 
   next();
+});
+
+// Búsqueda pública para el formulario de registro médico; cuota compartida y caché en el servidor.
+app.get('/api/ubicaciones/buscar', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const consulta = validarBusqueda(req.query.q, req.query.ciudad ?? '');
+  if (!consulta) return res.status(400).json({ error: 'Consulta inválida.' });
+  try {
+    return res.json(await buscarDirecciones(consulta.q, consulta.ciudad));
+  } catch {
+    return res.status(503).json({ error: 'No se pudo buscar la dirección.' });
+  }
 });
 
 // Rutas

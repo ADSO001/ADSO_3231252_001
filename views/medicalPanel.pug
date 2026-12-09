@@ -404,8 +404,8 @@ html(lang="es")
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     if citaYaInicioHoy
                       div.cita-acciones-fila
-                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida')` class="btn-pastel-emerald") ✓ Cumplida
-                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida')` class="btn-pastel-amber") ✕ No atendida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida', this)` class="btn-pastel-emerald") ✓ Cumplida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida', this)` class="btn-pastel-amber") ✕ No atendida
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}', '${cita.fecha}', '${horaCitaHoy}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`abrirModalCancelar('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -464,8 +464,8 @@ html(lang="es")
                     button(type="button" onclick=`abrirModalCrearHistoria('${cita.id}', '${(cita.paciente || {}).nombre || ''} ${(cita.paciente || {}).apellido || ''}')` class="btn-action-dark") Atender Paciente
                     if citaYaInicioProx
                       div.cita-acciones-fila
-                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida')` class="btn-pastel-emerald") ✓ Cumplida
-                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida')` class="btn-pastel-amber") ✕ No atendida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'cumplida', this)` class="btn-pastel-emerald") ✓ Cumplida
+                        button(type="button" onclick=`marcarEstadoAtencion('${cita.id}', 'no_atendida', this)` class="btn-pastel-amber") ✕ No atendida
                     div.cita-acciones-fila
                       button(type="button" onclick=`abrirModalReprogramar('${cita.id}', '${cita.fecha}', '${horaCitaProx}')` class="btn-pastel-blue") Reprogramar
                       button(type="button" onclick=`abrirModalCancelar('${cita.id}')` class="btn-pastel-red") Cancelar
@@ -1086,6 +1086,9 @@ html(lang="es")
         if (!continuar) return false;
 
         const boton = formulario.querySelector('button[type="submit"]');
+        const finalizarCarga = window.SIGCMILoading.begin(formulario, {button: boton});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         if (boton) { boton.disabled = true; boton.textContent = esConfirmacion ? 'Confirmando...' : 'Rechazando...'; }
         try {
           const datos = new URLSearchParams(new FormData(formulario));
@@ -1105,10 +1108,13 @@ html(lang="es")
             titulo: esConfirmacion ? 'Cita confirmada' : 'Solicitud rechazada',
             mensaje: esConfirmacion ? 'La cita fue confirmada y se notificó al paciente por correo.' : 'La solicitud fue rechazada y se notificó al paciente por correo.'
           });
+          recargaPendiente = true;
           window.setTimeout(() => window.location.reload(), 1000);
         } catch (error) {
           if (boton) { boton.disabled = false; boton.textContent = esConfirmacion ? 'Confirmar' : 'Rechazar'; }
           mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo actualizar la cita', mensaje: error.message || 'Inténtalo nuevamente.' });
+        } finally {
+          if (!recargaPendiente) finalizarCarga();
         }
         return false;
       }
@@ -1291,6 +1297,9 @@ html(lang="es")
           return;
         }
 
+        const finalizarCarga = window.SIGCMILoading.begin(formulario, {button: event.submitter || formulario.querySelector('button[type="submit"]')});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         try {
           const respuesta = await fetch('/medico/historia-clinica', {
             method: 'POST',
@@ -1300,6 +1309,7 @@ html(lang="es")
           const resultado = await respuesta.json();
           if (respuesta.ok) {
             mostrarNotificacion({ tipo: 'success', titulo: 'Historia clínica guardada', mensaje: resultado.mensaje || 'La atención quedó registrada correctamente.' });
+            recargaPendiente = true;
             window.setTimeout(() => window.location.reload(), 900);
           } else {
             mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo guardar', mensaje: resultado.error || 'No fue posible guardar la historia clínica.' });
@@ -1307,6 +1317,8 @@ html(lang="es")
         } catch (error) {
           console.error('Error al guardar historia clínica:', error);
           mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible guardar la historia clínica. Revisa tu conexión e inténtalo nuevamente.' });
+        } finally {
+          if (!recargaPendiente) finalizarCarga();
         }
       }
 
@@ -1325,6 +1337,9 @@ html(lang="es")
           return;
         }
 
+        const finalizarCarga = window.SIGCMILoading.begin(event.target, {button: event.submitter || event.target.querySelector('button[type="submit"]')});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         try {
           const respuesta = await fetch(`/citas/${citaId}/cancelar`, {
             method: 'POST',
@@ -1334,6 +1349,7 @@ html(lang="es")
           const resultado = await respuesta.json().catch(() => ({}));
           if (respuesta.ok) {
             mostrarNotificacion({ tipo: 'success', titulo: 'Cita cancelada', mensaje: 'La cita se canceló correctamente.' });
+            recargaPendiente = true;
             window.setTimeout(() => window.location.reload(), 900);
           } else {
             mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo cancelar', mensaje: resultado.error || 'Ocurrió un problema al cancelar la cita.' });
@@ -1341,6 +1357,8 @@ html(lang="es")
         } catch (error) {
           console.error('Error al cancelar la cita:', error);
           mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
+        } finally {
+          if (!recargaPendiente) finalizarCarga();
         }
       }
 
@@ -1371,6 +1389,9 @@ html(lang="es")
           return;
         }
 
+        const finalizarCarga = window.SIGCMILoading.begin(event.target, {button: btnSubmit});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         if (btnSubmit) {
           btnSubmit.disabled = true;
           btnSubmit.innerText = 'Reprogramando...';
@@ -1385,6 +1406,7 @@ html(lang="es")
           const resultado = await respuesta.json().catch(() => ({}));
           if (respuesta.ok) {
             mostrarNotificacion({ tipo: 'success', titulo: 'Cita reprogramada', mensaje: 'La fecha y la hora de la cita se actualizaron correctamente.' });
+            recargaPendiente = true;
             window.setTimeout(() => window.location.reload(), 900);
           } else {
             mostrarNotificacion({ tipo: 'error', titulo: 'No se pudo reprogramar', mensaje: resultado.error || 'Ocurrió un problema al reprogramar la cita.' });
@@ -1393,6 +1415,7 @@ html(lang="es")
           console.error("Error:", error);
           mostrarNotificacion({ tipo: 'error', titulo: 'Error de conexión', mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.' });
         } finally {
+          if (!recargaPendiente) finalizarCarga();
           if (btnSubmit) {
             btnSubmit.disabled = false;
             btnSubmit.innerText = 'Confirmar Reprogramación';
@@ -1400,7 +1423,7 @@ html(lang="es")
         }
       }
 
-      async function marcarEstadoAtencion(citaId, estado) {
+      async function marcarEstadoAtencion(citaId, estado, boton) {
         const esCumplida = estado === 'cumplida';
         const confirmar = await confirmarEnAplicacion({
           titulo: esCumplida ? 'Marcar cita como cumplida' : 'Marcar cita como no atendida',
@@ -1413,6 +1436,9 @@ html(lang="es")
         if (!confirmar) return;
 
         const csrf = document.getElementById('csrfToken').value;
+        const finalizarCarga = window.SIGCMILoading.begin(`estado-cita:${citaId}`, {button: boton});
+        if (!finalizarCarga) return;
+        let recargaPendiente = false;
         try {
           const respuesta = await fetch(`/citas/${citaId}/estado-atencion`, {
             method: 'POST',
@@ -1426,6 +1452,7 @@ html(lang="es")
               titulo: 'Estado actualizado',
               mensaje: resultado.mensaje || 'El estado de la cita se actualizó correctamente.'
             });
+            recargaPendiente = true;
             window.setTimeout(() => window.location.reload(), 900);
           } else {
             mostrarNotificacion({
@@ -1441,6 +1468,8 @@ html(lang="es")
             titulo: 'Error de conexión',
             mensaje: 'No fue posible comunicarse con el servidor. Inténtalo nuevamente.'
           });
+        } finally {
+          if (!recargaPendiente) finalizarCarga();
         }
       }
     script(src="/js/notificaciones.js")

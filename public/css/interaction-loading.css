@@ -1,0 +1,114 @@
+/* SIGCMI: mejoras de interacción sin modificar la distribución ni el tema. */
+:root {
+  --sig-load-accent: #2563eb;
+  --sig-load-surface: #fff;
+  --sig-load-text: #172033;
+  --sig-load-border: #dce2e9;
+  --sig-skeleton-base: #e5eaf0;
+  --sig-skeleton-light: #f5f7fa;
+}
+html[data-sig-theme="dark"] {
+  --sig-load-accent: #93c5fd;
+  --sig-load-surface: #252e3a;
+  --sig-load-text: #f0f3f8;
+  --sig-load-border: #475569;
+  --sig-skeleton-base: #334155;
+  --sig-skeleton-light: #46566b;
+}
+.sig-load-progress {
+  position: fixed; inset: 0 0 auto; height: 3px; z-index: 2147483000;
+  overflow: hidden; pointer-events: none; background: transparent;
+}
+.sig-load-progress::after {
+  content: ''; display: block; width: 38%; height: 100%;
+  background: var(--sig-load-accent); border-radius: 0 4px 4px 0;
+  animation: sig-load-travel 1.15s ease-in-out infinite;
+}
+.sig-load-notice {
+  position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right));
+  max-width: calc(100% - 32px); z-index: 2147483000; pointer-events: none;
+  display: flex; align-items: center; gap: 9px; padding: 10px 14px;
+  background: var(--sig-load-surface); color: var(--sig-load-text);
+  border: 1px solid var(--sig-load-border); border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(15,23,42,.12); font-size: .8125rem; font-weight: 600;
+  animation: sig-load-enter .16s ease-out both;
+}
+.sig-load-progress[hidden], .sig-load-notice[hidden], .sig-load-skeleton[hidden] { display: none !important; }
+.sig-load-spinner, .sig-load-button::after {
+  content: ''; display: inline-block; width: 1em; height: 1em; flex: 0 0 1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  vertical-align: -.16em; animation: sig-load-spin .75s linear infinite;
+}
+.sig-load-button::after { margin-inline-start: .55em; }
+.sig-load-button { cursor: progress !important; }
+.sig-load-button:is(input) { cursor: progress !important; }
+.sig-load-skeleton { display: grid; gap: 5px; margin: 6px 0 12px; }
+.sig-load-skeleton-row {
+  min-height: 39px; display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border: 1px solid var(--sig-load-border); border-radius: 6px;
+}
+.sig-load-skeleton-row::before, .sig-load-skeleton-row::after {
+  content: ''; display: block; height: 11px; border-radius: 5px;
+  background: linear-gradient(100deg,var(--sig-skeleton-base) 25%,var(--sig-skeleton-light) 50%,var(--sig-skeleton-base) 75%);
+  background-size: 220% 100%; animation: sig-load-shimmer 1.4s ease-in-out infinite;
+}
+.sig-load-skeleton-row::before { flex: 0 0 13px; height: 13px; border-radius: 50%; }
+.sig-load-skeleton-row::after { flex: 0 1 72%; }
+.sig-load-skeleton-row:nth-child(2)::after { flex-basis: 56%; }
+.sig-load-skeleton-row:nth-child(3)::after { flex-basis: 64%; }
+/* Animación breve y no bloqueante. No animar body, menús, mapas ni modales completos. */
+.sig-motion-ready :is(.patient-metric-card,.doctor-card,.patient-appointment-card,.patient-history-card,.metrica-card,.solicitud-card,.cita-card,.historia-card,.tarjeta-medico,.paciente-item,.help-cat-card) {
+  animation: sig-load-enter .23s ease-out backwards;
+}
+.sig-motion-ready :is(.patient-section,.seccion-agenda,.sig-auth-surface,.mensaje-card) { animation: sig-load-fade .18s ease-out backwards; }
+@media (hover: hover) and (pointer: fine) {
+  :is(button,a)[class*="rounded"]:not([disabled]):not([aria-disabled="true"]):active { filter: brightness(.94); }
+}
+@keyframes sig-load-travel { from { transform: translateX(-110%); } to { transform: translateX(365%); } }
+@keyframes sig-load-spin { to { transform: rotate(360deg); } }
+@keyframes sig-load-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+@keyframes sig-load-enter { from { opacity: .86; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sig-load-fade { from { opacity: .88; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sig-load-progress::after { animation: none; width: 100%; }
+  .sig-load-spinner,.sig-load-button::after,.sig-load-skeleton-row::before,.sig-load-skeleton-row::after,.sig-load-notice,
+  .sig-motion-ready :is(.patient-metric-card,.doctor-card,.patient-appointment-card,.patient-history-card,.metrica-card,.solicitud-card,.cita-card,.historia-card,.tarjeta-medico,.paciente-item,.help-cat-card,.patient-section,.seccion-agenda,.sig-auth-surface,.mensaje-card) { animation: none !important; }
+}
+
+/* Transiciones de navegación nativas entre páginas del mismo origen. No se
+   interceptan enlaces ni se retrasa la navegación para simular carga. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: sig-page-out 130ms ease-out both; }
+  ::view-transition-new(root) { animation: sig-page-in 260ms cubic-bezier(.2,.65,.3,1) both; }
+  ::view-transition-group(root) { animation-duration: 260ms; }
+  /* En navegadores sin transiciones entre documentos, entrada discreta. */
+  @supports not (view-transition-name: none) {
+    main, .sig-auth-surface { animation: sig-page-in 260ms ease-out both; }
+  }
+  .sig-page-fallback main { animation: sig-content-in 260ms ease-out both; }
+  /* Pestañas, resultados, tablas, avisos y diálogos al aparecer, incluso
+     cuando cambian mediante hidden/display:none sin recargar la página. */
+  .sig-motion-ready :is(.patient-section,.seccion-agenda,.sig-map-result,.sig-map-skeleton,.sig-load-skeleton,.sig-preferences-panel,dialog[open],[id^="modal"],.hm-modal,.hm-overlay,.sig-map-search-status:not(:empty),main tbody tr):not([hidden]):not(.hidden) {
+    animation: sig-content-in 260ms cubic-bezier(.2,.65,.3,1) both;
+  }
+  .sig-motion-ready :is(button, a, input, select, textarea):not(.leaflet-control a):not(.leaflet-interactive) {
+    transition-property: background-color, color, border-color, box-shadow, opacity;
+    transition-duration: 170ms;
+    transition-timing-function: ease-out;
+  }
+  .sig-motion-ready :is(.doctor-card,.patient-metric-card,.patient-appointment-card,.metrica-card,.solicitud-card,.cita-card,.tarjeta-medico,.paciente-item) {
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sig-motion-ready :is(.doctor-card,.patient-appointment-card,.solicitud-card,.cita-card,.tarjeta-medico,.paciente-item):hover { box-shadow: 0 5px 18px rgba(15,23,42,.09); }
+  }
+  .sig-motion-ready details[open] > :not(summary) { animation: sig-content-in 220ms ease-out both; }
+  /* Los elementos recién visibles también se animan al pasar de display:none. */
+  @starting-style {
+    .sig-motion-ready :is(.patient-section,.seccion-agenda,.sig-map-results,.sig-preferences-panel,dialog[open],[id^="modal"]):not([hidden]):not(.hidden) { opacity: .65; }
+  }
+}
+@keyframes sig-page-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sig-page-in { from { opacity: .15; } to { opacity: 1; } }
+@keyframes sig-content-in { from { opacity: .35; } to { opacity: 1; } }

@@ -23,3 +23,6 @@ html[data-sig-theme="dark"] .sig-map-picker button.sig-map-result:hover,html[dat
 .sig-map-picker .sig-map-status:not(:empty),.sig-map-picker .sig-map-search-status:not(:empty) {margin:5px 0}
 
 .sig-map-picker .sig-map-coverage {font-size:12px;line-height:1.5;margin:6px 0 10px;color:inherit;opacity:.85}
+
+.sig-map-attribution {font-size:10px;margin:4px 0;opacity:.8}
+.sig-map-attribution a {color:inherit;text-decoration:underline}

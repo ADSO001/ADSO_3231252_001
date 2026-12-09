@@ -162,7 +162,7 @@ html(lang="es")
             div(class="flex items-center gap-[15px]")
               form(id="formFecha" action="/adminPanel" method="GET" class="m-0 flex items-center gap-2")
                 label(for="fechaSeleccionada" class="text-[12px] font-semibold text-gray-600") Filtrar por fecha:
-                input(type="date" id="fechaSeleccionada" name="fecha" value=fechaSeleccionada class="text-[13px] border border-gray-300 rounded-[6px] px-[10px] py-[5px] outline-none focus:border-blue-500" onchange="document.getElementById('formFecha').submit()")
+                input(type="date" id="fechaSeleccionada" name="fecha" value=fechaSeleccionada class="text-[13px] border border-gray-300 rounded-[6px] px-[10px] py-[5px] outline-none focus:border-blue-500" onchange="document.getElementById('formFecha').requestSubmit()")
               
               div(class="text-[12px] text-gray-500") Lista de Citas (#{citasDelDia ? citasDelDia.length : 0})
 
